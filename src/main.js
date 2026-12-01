@@ -1,4 +1,5 @@
-import { rules, weapons, vehicles, modules, money, repair, loan } from './data.js';
+import { rules, weapons, vehicles, modules, money, repair, loan, tow } from './data.js';
+import { icon } from './icons.js';
 const app = document.querySelector('#app');
 const state = { tab: 'guincho' };
 let installPrompt = null;
@@ -8,7 +9,7 @@ const isIOS =
   /iPad|iPhone|iPod/.test(navigator.userAgent) ||
   (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const installControl = () =>
-  `<div class="install-control" hidden><button class="install-button" type="button">↓ &nbsp; Instalar aplicativo</button><p class="install-help" hidden>No Safari, toque em Compartilhar e depois em Adicionar à Tela de Início.</p></div>`;
+  `<div class="install-control" hidden><button class="install-button" type="button">${icon('download')} Instalar aplicativo</button><p class="install-help" hidden>No Safari, toque em Compartilhar e depois em Adicionar à Tela de Início.</p></div>`;
 function updateInstallControls() {
   document.querySelectorAll('.install-control').forEach((control) => {
     control.hidden = isInstalled() || (!installPrompt && !isIOS);
@@ -44,164 +45,378 @@ const esc = (s) =>
     /[&<>"']/g,
     (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
   );
-const nav = () =>
-  modules
-    .map(
-      (m, i) =>
-        `${i === 0 || modules[i - 1].group !== m.group ? `<div class="nav-group">${m.group}</div>` : ''}<a class="nav-link ${current() === m.id ? 'active' : ''}" href="#/${m.id}"><span class="nav-icon">${m.icon}</span><span>${m.name}</span>${m.pending ? '<span class="nav-dot"></span>' : ''}</a>`,
-    )
-    .join('');
 const current = () => {
   const id = location.hash.slice(2).split('?')[0] || 'inicio';
   return modules.some((m) => m.id === id) ? id : 'inicio';
 };
-const header = (eyebrow, title, desc) =>
-  `<div class="page-heading"><div><div class="eyebrow"><span></span>${eyebrow}</div><h1>${title}</h1><p>${desc}</p></div><div class="heading-mark">ATLAS <span>/</span> RP</div></div>`;
-const card = (title, body, extra = '') =>
-  `<section class="panel ${extra}"><div class="panel-title">${title}</div>${body}</section>`;
-const input = (id, label, placeholder = '0', extra = '') =>
-  `<label for="${id}">${label}</label><div class="input-wrap"><span>$</span><input id="${id}" type="number" inputmode="decimal" min="0" step="any" placeholder="${placeholder}" ${extra}></div>`;
-const exempt = () =>
-  `<label class="check"><input id="exempt" type="checkbox"> Atendimento a policial ou bombeiro <span>Isento de cobrança</span></label><p class="hint">Policiais e bombeiros não pagam por consertos, reboques, socorros ou uso da garagem. Doações são sempre voluntárias.</p>`;
-const copy = () =>
-  '<button class="button secondary" type="button" data-copy>⧉ &nbsp; Copiar resumo</button><span class="copy-feedback" role="status"></span>';
-const notice = (text, kind = 'info') =>
-  `<div class="notice ${kind}"><span>${kind === 'warning' ? '!' : 'i'}</span><p>${text}</p></div>`;
-function home() {
-  return `${header('CENTRAL DA MECÂNICA', 'Tudo para o seu<br><em>próximo serviço.</em>', 'Consultas e calculadoras para facilitar o dia a dia da Mecânica no Atlas RP.')}
-<div class="hero"><div class="hero-copy"><div class="eyebrow light"><span></span> SEU PAINEL DE APOIO</div><h2>Menos contas.<br><em>Mais estrada.</em></h2><p>Informações da oficina em um só lugar, prontas para quando você precisar.</p><a class="button" href="#/consertos">Acessar consertos <b>↗</b></a></div><div class="hero-art"><div class="art-ring"></div><img src="./logo.png" alt="Logo da Mecânica Atlas RP"></div><div class="hero-index">01 / 07 &nbsp; • &nbsp; ATLAS RP</div></div>
-<div class="section-heading"><div><div class="eyebrow"><span></span> FERRAMENTAS</div><h2>O que você precisa hoje?</h2><p>Escolha uma área para começar.</p></div><span class="section-count">07 MÓDULOS</span></div><div class="module-grid">${modules
-    .slice(1)
+const module = (id) => modules.find((m) => m.id === id);
+const nav = (list) =>
+  list
     .map(
       (m, i) =>
-        `<a href="#/${m.id}" class="module-card"><div class="card-top"><span class="module-icon">${m.icon}</span><span class="card-arrow">↗</span></div><div class="card-number">0${i + 1} / ${m.illegal ? 'RP FORA DA LEI' : 'OFICINA'}</div><h3>${m.name}</h3><p>${m.desc}</p><div class="card-bottom"><span class="status ${m.pending ? 'pending' : ''}">${m.pending ? 'EM CRIAÇÃO' : 'DISPONÍVEL'}</span></div></a>`,
+        `${i === 0 || list[i - 1].group !== m.group ? `<div class="nav-group">${m.group}</div>` : ''}<a class="nav-link ${current() === m.id ? 'active' : ''}" ${current() === m.id ? 'aria-current="page"' : ''} href="#/${m.id}">${icon(m.icon)}<span>${m.name}${m.pending ? '<small>Em criação</small>' : ''}</span></a>`,
     )
-    .join(
-      '',
-    )}</div><div class="bottom-note"><span>✦</span><div><strong>Uma oficina, muitas histórias.</strong><p>Use as ferramentas com responsabilidade e respeite as regras do servidor.</p></div><span>ATLAS RP &nbsp; / &nbsp; MECÂNICA</span></div>`;
+    .join('');
+
+// Peças de interface
+const card = (body, extra = '') => `<section class="card ${extra}">${body}</section>`;
+const field = (id, label, control) =>
+  `<div class="field"><label for="${id}">${label}</label>${control}</div>`;
+const moneyField = (id, label, extra = '') =>
+  field(
+    id,
+    label,
+    `<div class="money"><span aria-hidden="true">$</span><input id="${id}" type="number" inputmode="decimal" min="0" step="any" placeholder="0" aria-describedby="form-note" ${extra}></div>`,
+  );
+const toggle = (id, label, detail) =>
+  `<label class="row toggle"><span>${label}<small>${detail}</small></span><input id="${id}" type="checkbox" role="switch"></label>`;
+const exempt = () => toggle('exempt', 'Policial ou bombeiro', 'Isento de cobrança');
+const price = (label, value) =>
+  `<div class="row"><span>${label}</span><strong>${money(value)}</strong></div>`;
+const formNote = () => '<p id="form-note" class="form-note" role="status"></p>';
+const steps = (items) => `<ol class="steps">${items.map((item) => `<li>${item}</li>`).join('')}</ol>`;
+const list = (items) => `<ul class="rules">${items.map((item) => `<li>${item}</li>`).join('')}</ul>`;
+const notice = (text) => `<p class="notice">${icon('info')}<span>${text}</span></p>`;
+const sheet = (id, title, body) =>
+  `<dialog class="sheet" id="${id}" aria-labelledby="${id}-title"><div class="sheet-body"><div class="sheet-head"><h2 id="${id}-title">${title}</h2><button class="icon-button" type="button" data-close aria-label="Fechar">${icon('x')}</button></div>${body}</div></dialog>`;
+// Em telas largas o resumo fica ao lado do formulário; nas demais, abre pelo botão Detalhes.
+const calculator = (form) =>
+  `<div class="calc"><div class="stack">${form}</div>${card(`<h2>Resumo</h2><div class="result"></div><button class="button" type="button" data-copy>${icon('copy')} Copiar resumo</button>`, 'summary')}</div>`;
+const totalBar = () =>
+  `<div class="total-bar"><div><span class="total-bar-label"></span><strong class="total-bar-value"></strong></div><button class="button secondary" type="button" data-open="details">Detalhes</button><button class="button" type="button" data-copy>Copiar</button></div>`;
+
+const exemptRule =
+  'Policiais e bombeiros não pagam por consertos, reboques, socorros ou uso da garagem. Doações são sempre voluntárias.';
+
+// Telas
+function home() {
+  const tile = (m, i) =>
+    `<a href="#/${m.id}" class="tile ${i === 0 ? 'tile-main' : ''}">${icon(m.icon)}<span><strong>${m.name}</strong><small ${m.illegal ? 'class="illegal-tag"' : ''}>${m.illegal ? 'RP fora da lei' : m.desc}</small></span></a>`;
+  const tools = modules.filter((m) => m.id !== 'inicio');
+  return `<div class="home"><div class="tiles">${tools
+    .filter((m) => !m.pending)
+    .map(tile)
+    .join('')}</div><div class="soon"><h2>Em criação</h2><div>${tools
+    .filter((m) => m.pending)
+    .map((m) => `<a href="#/${m.id}">${icon(m.icon)}<span>${m.name}</span></a>`)
+    .join('')}</div></div>${installControl()}</div>`;
 }
 function repairs() {
-  return `${header('OFICINA / 01', 'Consertos', 'Calcule o limite de cobrança e prepare o orçamento do atendimento.')}${notice('O catálogo oficial de veículos ainda não foi fornecido. Informe o valor de mercado manualmente para calcular o limite.')}
-<div class="two-col">${card('Dados do atendimento', `<div class="vehicle-picker"><span class="vehicle-placeholder" aria-hidden="true">🚗</span><div><label for="vehicle-select">Selecionar veículo</label><select id="vehicle-select"><option value="">${vehicles.length ? 'Selecione um veículo' : 'Catálogo aguardando veículos'}</option>${vehicles.map((v, i) => `<option value="${i}">${esc(v.name)} — ${money(v.price)}</option>`).join('')}</select></div></div><p class="hint">${vehicles.length ? 'Selecione para preencher o nome e o valor automaticamente.' : 'Quando a lista oficial estiver disponível, os veículos aparecerão aqui.'}</p><label for="vehicle">Veículo <span class="optional">OPCIONAL</span></label><input id="vehicle" type="text" placeholder="Nome do veículo">${input('market', 'Valor de mercado do veículo')}${input('proposed', 'Valor avaliado para o reparo', '0', 'aria-describedby="proposed-warning"')}<p id="proposed-warning" class="field-warning" role="status"></p>${exempt()}`)}${card('Resumo do orçamento', `<div id="repair-result" class="result-empty">Informe o valor do veículo para começar.</div>${copy()}`)}</div>${card('Como funciona', `<div class="rule-grid"><div><strong>06%</strong><p>Limite do reparo sobre o valor do veículo.</p></div><div><strong>${money(rules.repairLabor)}</strong><p>Mão de obra fixa, cobrada separadamente.</p></div><div><strong>${money(rules.repairCap)}</strong><p>Teto total por conserto, incluindo mão de obra.</p></div></div><p class="hint">O limite é uma proteção, não uma meta. Avalie a gravidade e cobre um valor justo.</p>`)}`;
+  const picker = vehicles.length
+    ? `<div class="vehicle-picker"><span class="vehicle-image" aria-hidden="true">${icon('car')}</span>${field('vehicle-select', 'Selecionar veículo', `<select id="vehicle-select"><option value="">Selecione um veículo</option>${vehicles.map((v, i) => `<option value="${i}">${esc(v.name)} — ${money(v.price)}</option>`).join('')}</select>`)}</div>`
+    : '';
+  return calculator(
+    card(
+      `${picker}${field('vehicle', 'Veículo <small>(opcional)</small>', '<input id="vehicle" type="text" placeholder="Nome do veículo" autocomplete="off">')}${moneyField('market', 'Valor de mercado do veículo')}${moneyField('proposed', 'Valor avaliado para o reparo')}${formNote()}`,
+    ) + card(exempt(), 'rows'),
+  );
 }
 function towing() {
-  return `${header('OFICINA / 03', 'Guincho e pátio', 'Informações para atendimento, recolhimento e desmanche.')}<div class="tabs">${[
+  const tabs = [
     ['guincho', 'Guincho'],
     ['patio', 'Pátio'],
     ['desmanche', 'Desmanche'],
-  ]
+  ];
+  const panel = (id, body) =>
+    `<div role="tabpanel" id="panel-${id}" aria-labelledby="tab-${id}" tabindex="-1">${body}</div>`;
+  return `<div class="tabs" role="tablist" aria-label="Serviços">${tabs
     .map(
       ([id, label]) =>
-        `<button data-tab="${id}" class="${state.tab === id ? 'selected' : ''}">${label}</button>`,
+        `<button type="button" role="tab" id="tab-${id}" aria-controls="panel-${id}" data-tab="${id}">${label}</button>`,
+    )
+    .join('')}</div>${panel(
+    'guincho',
+    calculator(
+      card(
+        field(
+          'km',
+          'Km rodados <small>(todo o percurso)</small>',
+          '<input id="km" type="number" inputmode="decimal" min="0" step="any" placeholder="0" aria-describedby="form-note">',
+        ) + formNote(),
+      ) +
+        card(
+          price('Taxa fixa por chamado', rules.towCall) +
+            toggle('tow-extra', 'Reboque solicitado pelo cliente', `+ ${money(rules.towExtra)}`) +
+            exempt(),
+          'rows',
+        ),
+    ),
+  )}${panel(
+    'patio',
+    card(
+      steps([
+        'Verifique se o proprietário está por perto e permita que regularize a situação.',
+        'Recolha o veículo ao pátio e aplique a multa com /multar.',
+        'Avise o proprietário no chat global e registre o recolhimento no canal de serviços.',
+        'O prazo de 30 minutos reais começa no registro do recolhimento.',
+      ]),
+    ) +
+      notice(
+        'A tabela de taxas de retirada por categoria ainda não foi fornecida. Não há cobrança por diária definida.',
+      ),
+  )}${panel(
+    'desmanche',
+    card(
+      list([
+        'O desmanche só pode ser realizado após <strong>30 minutos reais</strong>, contados a partir do registro do recolhimento.',
+        'O valor obtido pertence integralmente ao mecânico que realizou o desmanche.',
+      ]),
+    ) + notice('Não há fórmula ou tabela de valores definida para cálculo.'),
+  )}`;
+}
+function garage() {
+  return calculator(
+    card(price('Taxa por abertura', rules.garage) + exempt(), 'rows') +
+      card(
+        steps([
+          'Mantenha a garagem fechada quando não estiver em uso.',
+          'Após o pagamento ou confirmação de isenção, libere o acesso.',
+          'Ao finalizar o atendimento, feche a garagem novamente.',
+        ]),
+      ),
+  );
+}
+function loans() {
+  const days = Array.from({ length: rules.loanDays }, (_, i) => i + 1);
+  return calculator(
+    card(
+      `${moneyField('principal', 'Valor solicitado', `max="${rules.loanMax}"`)}${formNote()}<fieldset class="field"><legend>Prazo em dias corridos</legend><div class="days">${days
+        .map(
+          (day) =>
+            `<label><input type="radio" name="days" value="${day}" ${day === rules.loanDays ? 'checked' : ''}><span>${day}</span></label>`,
+        )
+        .join(
+          '',
+        )}</div></fieldset>${field('date', 'Data do empréstimo <small>(opcional)</small>', '<input id="date" type="date">')}`,
+    ),
+  );
+}
+function arms() {
+  return calculator(
+    card(
+      `<fieldset class="field"><legend>Arma</legend><div class="options">${weapons
+        .map(
+          (w, i) =>
+            `<label><input type="radio" name="weapon" value="${i}" ${i === 0 ? 'checked' : ''}><span class="option"><strong>${w.name}</strong><small>Compra até ${money(w.buy)}<br>Venda ${money(w.sell)}</small></span></label>`,
+        )
+        .join(
+          '',
+        )}</div></fieldset>${field('quantity', 'Quantidade', `<div class="stepper"><button type="button" data-step="-1" aria-label="Diminuir quantidade">${icon('minus')}</button><input id="quantity" type="number" inputmode="numeric" min="1" max="${rules.weaponLimit}" value="1" aria-describedby="form-note"><button type="button" data-step="1" aria-label="Aumentar quantidade">${icon('plus')}</button></div>`)}${formNote()}`,
+    ),
+  );
+}
+function pending(id) {
+  return `<div class="empty">${icon(module(id).icon)}<h2>Este módulo está em desenvolvimento</h2><p>${id === 'mercadorias' ? 'A atividade ainda não está disponível. Até segunda ordem, nenhuma negociação de mercadorias restritas está autorizada pela Mecânica; aguardamos procedimentos e liberação pela Prefeitura.' : 'Os administradores ainda estão definindo os serviços e valores.'}</p></div>`;
+}
+// Regras de cada ferramenta, abertas pelo botão Regras do cabeçalho.
+const ruleSheets = {
+  consertos: () =>
+    list([
+      `O reparo pode custar até <strong>${rules.repairRate * 100}%</strong> do valor do veículo.`,
+      `A mão de obra fixa de <strong>${money(rules.repairLabor)}</strong> é cobrada separadamente.`,
+      `O teto total por conserto é de <strong>${money(rules.repairCap)}</strong>, incluindo a mão de obra.`,
+      'O limite é uma proteção, não uma meta. Avalie a gravidade e cobre um valor justo.',
+      exemptRule,
+      ...(vehicles.length
+        ? []
+        : [
+            'O catálogo oficial de veículos ainda não foi fornecido. Informe o valor de mercado manualmente.',
+          ]),
+    ]),
+  guincho: () =>
+    list([
+      `Taxa fixa de <strong>${money(rules.towCall)}</strong> por chamado.`,
+      `Mais <strong>${money(rules.towPerKm)} por km</strong> de todo o percurso: da saída do mecânico até o cliente e, se houver reboque, até o destino. A volta do mecânico não entra.`,
+      `Mais <strong>${money(rules.towExtra)}</strong> se o cliente pedir reboque.`,
+      'Trechos menores que 1 km são cobrados proporcionalmente.',
+      'Conserto no local é calculado separadamente, conforme as regras de consertos.',
+      exemptRule,
+    ]),
+  garagem: () => list([exemptRule]),
+  emprestimos: () =>
+    list([
+      `Máximo de <strong>${money(rules.loanMax)}</strong> por jogador, considerando todos os empréstimos.`,
+      `Prazo de até <strong>${rules.loanDays} dias reais</strong>.`,
+      'Todo dinheiro deve sair e retornar pelo baú.',
+      'Registre jogador, valores, prazo e responsável no canal; informe quando for quitado.',
+    ]),
+  armas: () =>
+    list([
+      `Máximo de <strong>${rules.weaponLimit} armas</strong> por negociação.`,
+      'A compra deve respeitar o valor máximo; o cálculo considera esse valor.',
+      'Use o dinheiro e o estoque do baú. Registre arma, quantidade, valores e responsável.',
+      'É proibido negociar armas não autorizadas ou usar o estoque para fins pessoais.',
+    ]),
+};
+const screens = {
+  inicio: home,
+  consertos: repairs,
+  guincho: towing,
+  garagem: garage,
+  emprestimos: loans,
+  armas: arms,
+};
+const hasTotal = (id) => ['consertos', 'guincho', 'garagem', 'emprestimos', 'armas'].includes(id);
+const shortcuts = [
+  ['inicio', 'Início'],
+  ['consertos', 'Consertos'],
+  ['guincho', 'Guincho'],
+  ['garagem', 'Garagem'],
+];
+const isShortcut = (id) => shortcuts.some(([target]) => target === id);
+// Páginas sem atalho próprio ficam sinalizadas no botão Mais.
+const mobileNav = (id) =>
+  `<nav class="mobile-nav" aria-label="Atalhos">${shortcuts
+    .map(
+      ([target, label]) =>
+        `<a href="#/${target}" ${target === id ? 'class="active" aria-current="page"' : ''}>${icon(module(target).icon)}<small>${label}</small></a>`,
     )
     .join(
       '',
-    )}</div>${state.tab === 'guincho' ? `<div class="two-col">${card('Serviço de guincho', `<div class="line"><span>Deslocamento por chamado</span><strong>${money(rules.towCall)}</strong></div><label class="check"><input type="checkbox" id="tow-extra"> Reboque solicitado pelo cliente <span>+ ${money(rules.towExtra)}</span></label>${exempt()}<p class="hint">Conserto no local é calculado separadamente conforme as regras de consertos.</p>`)}${card('Total do atendimento', `<div id="tow-result"></div>${copy()}`)}</div>` : state.tab === 'patio' ? `${notice('A tabela de taxas de retirada por categoria ainda não foi fornecida. Não há cobrança por diária definida.')}${card('Procedimento de recolhimento', '<ol class="steps"><li>Verifique se o proprietário está por perto e permita que regularize a situação.</li><li>Recolha o veículo ao pátio e aplique a multa com /multar.</li><li>Avise o proprietário no chat global e registre o recolhimento no canal de serviços.</li><li>O prazo de 30 minutos reais começa no registro do recolhimento.</li></ol>')}` : `${notice('O desmanche só pode ser realizado após 30 minutos reais, contados a partir do registro do recolhimento.', 'warning')}${card('Desmanche', `<p>O valor obtido pertence integralmente ao mecânico que realizou o desmanche.</p><p class="hint">Não há fórmula ou tabela de valores definida para cálculo.</p>`)}`}`;
-}
-function garage() {
-  return `${header('OFICINA / 04', 'Taxa de garagem', 'Acesso à garagem da Mecânica.')}<div class="two-col">${card('Abertura da garagem', `<div class="line"><span>Taxa por abertura</span><strong>${money(rules.garage)}</strong></div>${exempt()}`)}${card('Total do atendimento', `<div id="garage-result"></div>${copy()}`)}</div>${card('Orientações', '<ol class="steps"><li>Mantenha a garagem fechada quando não estiver em uso.</li><li>Após o pagamento ou confirmação de isenção, libere o acesso.</li><li>Ao finalizar o atendimento, feche a garagem novamente.</li></ol>')}`;
-}
-function loans() {
-  return `${header('RP FORA DA LEI / 05', 'Empréstimos', 'Simule os valores e a divisão de um empréstimo no RP.')}<div class="two-col">${card('Dados da simulação', `${input('principal', 'Valor solicitado', '0', `max="${rules.loanMax}"`)}<label for="days">Prazo em dias corridos</label><input id="days" type="number" min="1" max="7" value="7"><label for="date">Data do empréstimo <span class="optional">OPCIONAL</span></label><input id="date" type="date"><p class="hint">Máximo de $ 500.000 por jogador, considerando todos os empréstimos, e prazo de até 7 dias reais.</p>`)}${card('Resumo da simulação', `<div id="loan-result" class="result-empty">Informe o valor solicitado para simular.</div>${copy()}`)}</div>${notice('Todo dinheiro deve sair e retornar pelo baú. Registre jogador, valores, prazo e responsável no canal; informe quando for quitado.')}`;
-}
-function arms() {
-  return `${header('RP FORA DA LEI / 06', 'Armas curtas', 'Consulte os valores autorizados e simule a divisão de uma venda.')}<div class="two-col">${card('Simular negociação', `<label for="weapon">Arma</label><select id="weapon">${weapons.map((w, i) => `<option value="${i}">${w.name}</option>`).join('')}</select><label for="quantity">Quantidade</label><input id="quantity" type="number" min="1" max="20" value="1"><p class="hint">Máximo de 20 armas por negociação. A compra deve respeitar o valor máximo; o cálculo considera esse valor.</p>`)}${card('Resumo da venda', `<div id="weapon-result"></div>${copy()}`)}</div>${card('Tabela autorizada', `<div class="table-wrap"><table><thead><tr><th>ARMA</th><th>COMPRA MÁXIMA</th><th>VENDA</th></tr></thead><tbody>${weapons.map((w) => `<tr><td>${w.name}</td><td>${money(w.buy)}</td><td>${money(w.sell)}</td></tr>`).join('')}</tbody></table></div><p class="hint">Use o dinheiro e o estoque do baú. Registre arma, quantidade, valores e responsável. É proibido negociar armas não autorizadas ou usar o estoque para fins pessoais.</p>`)}`;
-}
-function pending(id) {
-  const restricted = id === 'mercadorias';
-  return `${header(restricted ? 'RP FORA DA LEI / 07' : 'OFICINA / 02', restricted ? 'Mercadorias restritas' : 'Customizações', restricted ? 'Informações sobre futuras atividades.' : 'Personalizações e modificações de veículos.')}${card('Em criação', `<div class="empty"><span>◈</span><h2>Este módulo está em desenvolvimento.</h2><p>${restricted ? 'A atividade ainda não está disponível. Até segunda ordem, nenhuma negociação de mercadorias restritas está autorizada pela Mecânica; aguardamos procedimentos e liberação pela Prefeitura.' : 'Os administradores ainda estão definindo os serviços e valores.'}</p></div>`)}`;
-}
-const hasTotal = (id) =>
-  ['consertos', 'garagem', 'emprestimos', 'armas'].includes(id) ||
-  (id === 'guincho' && state.tab === 'guincho');
-const totalBar = () =>
-  `<div class="total-bar"><div><span class="total-bar-label"></span><strong class="total-bar-value"></strong><span class="copy-feedback" role="status"></span></div><button class="button" type="button" data-copy>Copiar</button></div>`;
-// O teclado virtual pode cobrir a página sem redimensioná-la; a barra do total sobe junto com ele.
+    )}<button type="button" data-open="more" aria-haspopup="dialog" ${isShortcut(id) ? '' : 'class="active"'}>${icon('ellipsis')}<small>Mais</small></button></nav>`;
+
+// Com o teclado virtual aberto, o app passa a ocupar só a área visível.
 function syncKeyboard() {
   const viewport = window.visualViewport;
   if (!viewport) return;
-  const typing = document.activeElement?.matches('input:not([type=checkbox]), select');
-  const open = typing && viewport.scale < 1.05 && window.innerHeight - viewport.height > 120;
-  const covered = open ? Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop) : 0;
-  document.documentElement.classList.toggle('keyboard-open', open);
-  document.documentElement.style.setProperty('--keyboard', `${covered}px`);
+  const root = document.documentElement;
+  const typing = document.activeElement?.matches('input:not([type=checkbox], [type=radio]), select');
+  const open = Boolean(typing) && viewport.scale < 1.05 && window.innerHeight - viewport.height > 120;
+  root.classList.toggle('keyboard-open', open);
+  root.style.setProperty('--visible-top', `${viewport.offsetTop}px`);
+  root.style.setProperty('--visible-height', `${viewport.height}px`);
 }
 function keepFieldVisible() {
   syncKeyboard();
-  const bar = document.querySelector('.total-bar');
-  if (!bar || !document.documentElement.classList.contains('keyboard-open')) return;
-  const overlap =
-    document.activeElement.getBoundingClientRect().bottom + 12 - bar.getBoundingClientRect().top;
-  if (overlap > 0) window.scrollBy(0, overlap);
+  if (document.documentElement.classList.contains('keyboard-open'))
+    document.activeElement.scrollIntoView({ block: 'nearest' });
 }
 window.visualViewport?.addEventListener('resize', keepFieldVisible);
 window.visualViewport?.addEventListener('scroll', syncKeyboard);
 document.addEventListener('focusin', () => requestAnimationFrame(keepFieldVisible));
 document.addEventListener('focusout', () => requestAnimationFrame(syncKeyboard));
+// Um dialog modal escondido por CSS continuaria bloqueando a página.
+['(max-width: 760px)', '(max-width: 1100px)'].forEach((query) =>
+  window.matchMedia(query).addEventListener?.('change', () => {
+    document.querySelectorAll('dialog[open]').forEach((dialog) => dialog.close());
+  }),
+);
+
 function render() {
   const id = current(),
-    m = modules.find((x) => x.id === id);
-  app.innerHTML = `<div class="fiction">CONTEÚDO FICTÍCIO <span>•</span> SERVIDOR ATLAS RP</div>${m.illegal ? '<div class="illegal">⚠ &nbsp; RP FORA DA LEI: PARTICIPAÇÃO POR SUA CONTA E RISCO. VOCÊ PODE SER PRESO NO RP.</div>' : ''}<div class="shell"><aside class="sidebar"><a class="brand" href="#/inicio"><img src="./logo.png" alt=""><div><strong>ATLAS <span>RP</span></strong><small>CENTRAL DA MECÂNICA</small></div></a><div class="side-label">MENU DE NAVEGAÇÃO</div><nav>${nav()}</nav>${installControl()}<div class="side-footer"><span class="online-dot"></span><div><strong>Central de utilitários</strong><small>Feito para a comunidade</small></div></div></aside><div class="main"><div class="topbar"><div><span class="topbar-label">MECÂNICA ATLAS</span><span class="slash">/</span> ${m.name}</div><span class="topbar-right"><span class="online-dot"></span> CENTRAL DE UTILITÁRIOS</span></div><main>${id === 'inicio' ? home() : id === 'consertos' ? repairs() : id === 'guincho' ? towing() : id === 'garagem' ? garage() : id === 'emprestimos' ? loans() : id === 'armas' ? arms() : pending(id)}</main>${hasTotal(id) ? totalBar() : ''}<footer>ATLAS RP <span>·</span> CENTRAL DE UTILITÁRIOS <span> / </span> CONTEÚDO FICTÍCIO</footer></div></div><nav class="mobile-nav"><a href="#/inicio">⌂<small>Início</small></a><a href="#/consertos">⚒<small>Consertos</small></a><a href="#/guincho">↗<small>Guincho</small></a><a href="#/garagem">▣<small>Garagem</small></a><button id="menu-toggle">☰<small>Menu</small></button></nav><div class="mobile-menu" hidden><div class="mobile-menu-head">NAVEGAÇÃO <button id="menu-close">✕</button></div>${nav()}${installControl()}</div>`;
+    m = module(id),
+    title = id === 'inicio' ? 'Central da Mecânica' : m.name;
+  app.innerHTML = `<div class="app">
+<aside class="sidebar"><a class="brand" href="#/inicio"><img src="./logo.webp" alt=""><strong>ATLAS <span>RP</span></strong></a><nav aria-label="Principal">${nav(modules)}</nav>${installControl()}</aside>
+<header class="header"><img src="./logo.webp" alt=""><div><h1>${title}</h1><p>Conteúdo fictício · Atlas RP</p></div>${ruleSheets[id] ? `<button class="button secondary" type="button" data-open="rules" aria-haspopup="dialog">${icon('info')} Regras</button>` : ''}</header>
+${m.illegal ? `<p class="illegal">${icon('triangle-alert')}<span>RP fora da lei: participação por sua conta e risco. Você pode ser preso no RP.</span></p>` : ''}
+<main class="screen">${screens[id] ? screens[id]() : pending(id)}</main>
+<div class="toast" role="status"></div>
+${hasTotal(id) ? totalBar() : ''}${mobileNav(id)}</div>
+${sheet('more', 'Mais', `<nav aria-label="Mais ferramentas">${nav(modules.filter((item) => !isShortcut(item.id)))}</nav>${installControl()}`)}${hasTotal(id) ? sheet('details', 'Detalhes do cálculo', '<div class="result"></div>') : ''}${ruleSheets[id] ? sheet('rules', `Regras: ${m.name}`, ruleSheets[id]()) : ''}`;
   bind(id);
   updateInstallControls();
   syncKeyboard();
-  window.scrollTo(0, 0);
+}
+let toastTimer;
+function toast(text) {
+  const element = document.querySelector('.toast');
+  element.textContent = text;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => (element.textContent = ''), 2500);
 }
 function bind(id) {
   document
     .querySelectorAll('.install-button')
     .forEach((button) => button.addEventListener('click', installApp));
   document
-    .querySelector('#menu-toggle')
-    ?.addEventListener('click', () => (document.querySelector('.mobile-menu').hidden = false));
-  document
-    .querySelector('#menu-close')
-    ?.addEventListener('click', () => (document.querySelector('.mobile-menu').hidden = true));
-  document.querySelectorAll('[data-tab]').forEach(
-    (b) =>
-      (b.onclick = () => {
-        state.tab = b.dataset.tab;
-        render();
-      }),
+    .querySelectorAll('[data-open]')
+    .forEach((button) =>
+      button.addEventListener('click', () => document.getElementById(button.dataset.open).showModal()),
+    );
+  document.querySelectorAll('dialog').forEach((dialog) =>
+    dialog.addEventListener('click', (event) => {
+      // O conteúdo preenche o dialog: clique no próprio dialog é clique no fundo.
+      if (event.target === dialog || event.target.closest('a, [data-close]')) dialog.close();
+    }),
   );
+  const tabs = [...document.querySelectorAll('[data-tab]')];
+  const selectTab = (tab) => {
+    state.tab = tab;
+    tabs.forEach((button) => {
+      const selected = button.dataset.tab === tab;
+      button.classList.toggle('selected', selected);
+      button.setAttribute('aria-selected', selected);
+      button.tabIndex = selected ? 0 : -1;
+      document.getElementById(`panel-${button.dataset.tab}`).hidden = !selected;
+    });
+    document.querySelector('.total-bar').hidden = tab !== 'guincho';
+  };
+  tabs.forEach((button, index) => {
+    button.addEventListener('click', () => selectTab(button.dataset.tab));
+    button.addEventListener('keydown', (event) => {
+      const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+      if (!step) return;
+      event.preventDefault();
+      const next = tabs[(index + step + tabs.length) % tabs.length];
+      selectTab(next.dataset.tab);
+      next.focus();
+    });
+  });
+  if (tabs.length) selectTab(state.tab);
   let summary = '';
+  const results = document.querySelectorAll('.result');
+  const details = document.querySelector('[data-open=details]');
   const showTotal = (label, value) => {
-    const bar = document.querySelector('.total-bar');
-    if (!bar) return;
-    bar.querySelector('.total-bar-label').textContent = label;
-    bar.querySelector('.total-bar-value').textContent = value;
+    if (!details) return;
+    document.querySelector('.total-bar-label').textContent = label;
+    document.querySelector('.total-bar-value').textContent = value;
+    details.disabled = !summary;
   };
-  const warnProposed = (text) => {
-    const warning = document.querySelector('#proposed-warning');
-    if (warning && warning.textContent !== text) warning.textContent = text;
+  const note = (text, warning = false) => {
+    const element = document.querySelector('#form-note');
+    if (!element) return;
+    element.classList.toggle('warning', warning);
+    if (element.textContent !== text) element.textContent = text;
   };
+  const picked = (name) => Number(document.querySelector(`[name=${name}]:checked`)?.value);
   const val = (id) => Number(document.getElementById(id)?.value);
   const checked = (id) => document.getElementById(id)?.checked;
-  const output = (id, rows, total, label = 'Total a cobrar') => {
-    document.getElementById(id).innerHTML =
-      rows.map(([a, b]) => `<div class="line"><span>${a}</span><strong>${b}</strong></div>`).join('') +
-      `<div class="total"><span>${label}</span><strong>${total}</strong></div>`;
+  const output = (rows, total, label = 'Total a cobrar') => {
+    const html =
+      rows.map(([a, b]) => `<div class="line"><span>${a}</span><strong>${esc(b)}</strong></div>`).join('') +
+      `<div class="line total"><span>${label}</span><strong>${total}</strong></div>`;
+    results.forEach((element) => (element.innerHTML = html));
     summary =
       `ATLAS RP — ${mTitle()}\n\n` + rows.map(([a, b]) => `${a}: ${b}`).join('\n') + `\n${label}: ${total}`;
     showTotal(label, total);
   };
-  const mTitle = () => modules.find((m) => m.id === id).name.toUpperCase();
+  const mTitle = () => module(id).name.toUpperCase();
+  const stepButtons = document.querySelectorAll('[data-step]');
+  stepButtons.forEach((button) =>
+    button.addEventListener('click', () => {
+      const next = Math.trunc(val('quantity')) + Number(button.dataset.step);
+      document.querySelector('#quantity').value = Math.min(rules.weaponLimit, Math.max(1, next));
+      update();
+    }),
+  );
   function update() {
     summary = '';
     showTotal('Preencha os dados', '—');
-    document.querySelectorAll('.copy-feedback').forEach((el) => (el.textContent = ''));
+    results.forEach((element) => (element.textContent = 'Preencha os dados para ver o cálculo.'));
     if (id === 'consertos') {
       let market = val('market'),
         p = val('proposed');
       if (!market || market < 0 || p < 0 || !Number.isFinite(market) || !Number.isFinite(p)) {
-        document.querySelector('#repair-result').textContent = 'Informe valores válidos para calcular.';
-        warnProposed('');
+        if (market < 0 || p < 0) note('Informe valores válidos para calcular.', true);
+        else note(vehicles.length ? '' : 'Catálogo indisponível: informe o valor do veículo.');
         return;
       }
       let r = repair(market, p, checked('exempt'));
-      warnProposed(p > r.limit ? `Acima do limite: serão considerados ${money(r.limit)}.` : '');
+      if (p > r.limit) note(`Acima do limite: serão considerados ${money(r.limit)}.`, true);
+      else note(`Limite do reparo: ${money(r.limit)}${r.capped ? ' (teto aplicado)' : ''}.`);
       let rows = [
-        ['Veículo', esc(document.querySelector('#vehicle').value || 'Não informado')],
+        ['Veículo', document.querySelector('#vehicle').value || 'Não informado'],
         ['Valor de mercado', money(market)],
         ['Limite do reparo', money(r.limit)],
         ['Reparo considerado', money(Math.min(p, r.limit))],
@@ -209,23 +424,45 @@ function bind(id) {
       ];
       if (checked('exempt')) rows.push(['Isenção', 'Policial ou bombeiro']);
       if (r.capped) rows.push(['Teto', 'Aplicado ao limite total']);
-      output('repair-result', rows, money(r.total));
+      output(rows, money(r.total));
     }
-    if (id === 'guincho' && state.tab === 'guincho') {
-      let total = checked('exempt') ? 0 : rules.towCall + (checked('tow-extra') ? rules.towExtra : 0);
+    if (id === 'guincho') {
+      const input = document.querySelector('#km'),
+        km = val('km'),
+        free = checked('exempt'),
+        invalid = input.validity.badInput || km < 0 || !Number.isFinite(km),
+        empty = input.value === '' && !invalid;
+      if (invalid) {
+        note('Informe uma distância válida em km.', true);
+        return;
+      }
+      if (empty && !free) {
+        note(`Informe os km para calcular. Cada km custa ${money(rules.towPerKm)}.`);
+        return;
+      }
+      const r = tow(km, checked('tow-extra'), free);
+      note(
+        empty
+          ? 'Isento: não precisa informar os km.'
+          : `${km.toLocaleString('pt-BR')} km = ${money(r.distance)}`,
+      );
       output(
-        'tow-result',
         [
-          ['Deslocamento', money(rules.towCall)],
-          ['Reboque', checked('tow-extra') ? money(rules.towExtra) : 'Não solicitado'],
-          ...(checked('exempt') ? [['Isenção', 'Policial ou bombeiro']] : []),
+          ['Taxa fixa', money(rules.towCall)],
+          [
+            'Km rodados',
+            empty
+              ? 'Não informado'
+              : `${km.toLocaleString('pt-BR')} km × ${money(rules.towPerKm)} = ${money(r.distance)}`,
+          ],
+          ['Reboque', checked('tow-extra') ? money(r.extra) : 'Não solicitado'],
+          ...(free ? [['Isenção', 'Policial ou bombeiro']] : []),
         ],
-        money(total),
+        money(r.total),
       );
     }
     if (id === 'garagem')
       output(
-        'garage-result',
         [
           ['Abertura', money(rules.garage)],
           ...(checked('exempt') ? [['Isenção', 'Policial ou bombeiro']] : []),
@@ -234,7 +471,7 @@ function bind(id) {
       );
     if (id === 'emprestimos') {
       let p = val('principal'),
-        d = val('days');
+        d = picked('days');
       if (
         !p ||
         p < 0 ||
@@ -244,10 +481,12 @@ function bind(id) {
         d < 1 ||
         d > rules.loanDays
       ) {
-        document.querySelector('#loan-result').textContent =
-          'Informe um valor entre $ 1 e $ 500.000 e prazo de 1 a 7 dias.';
+        if (document.querySelector('#principal').value)
+          note(`Informe um valor entre $ 1 e ${money(rules.loanMax)}.`, true);
+        else note(`Máximo de ${money(rules.loanMax)} por jogador, somando todos os empréstimos.`);
         return;
       }
+      note(`Máximo de ${money(rules.loanMax)} por jogador, somando todos os empréstimos.`);
       let r = loan(p),
         rows = [
           ['Principal', money(p)],
@@ -263,18 +502,21 @@ function bind(id) {
         dt.setDate(dt.getDate() + d);
         rows.push(['Vencimento', dt.toLocaleDateString('pt-BR')]);
       }
-      output('loan-result', rows, money(r.total), 'Total a receber');
+      output(rows, money(r.total), 'Total a receber');
     }
     if (id === 'armas') {
-      let w = weapons[val('weapon')],
+      let w = weapons[picked('weapon')],
         q = val('quantity');
+      stepButtons.forEach((button) => {
+        button.disabled = button.dataset.step === '1' ? q >= rules.weaponLimit : q <= 1;
+      });
       if (!Number.isInteger(q) || q < 1 || q > rules.weaponLimit) {
-        document.querySelector('#weapon-result').textContent = 'Informe uma quantidade inteira entre 1 e 20.';
+        note(`Informe uma quantidade inteira entre 1 e ${rules.weaponLimit}.`, true);
         return;
       }
+      note(`Máximo de ${rules.weaponLimit} armas por negociação.`);
       let profit = (w.sell - w.buy) * q;
       output(
-        'weapon-result',
         [
           ['Arma', w.name],
           ['Quantidade', q],
@@ -294,32 +536,26 @@ function bind(id) {
     const vehicle = vehicles[Number(event.target.value)];
     document.querySelector('#vehicle').value = vehicle.name;
     document.querySelector('#market').value = vehicle.price;
-    const icon = document.querySelector('.vehicle-placeholder');
-    icon.textContent = '';
+    const holder = document.querySelector('.vehicle-image');
+    holder.innerHTML = icon('car');
     if (vehicle.image) {
       const img = document.createElement('img');
       img.src = vehicle.image;
       img.alt = '';
-      img.onerror = () => {
-        icon.textContent = '🚗';
-      };
-      icon.append(img);
-    } else icon.textContent = '🚗';
+      img.onerror = () => (holder.innerHTML = icon('car'));
+      holder.replaceChildren(img);
+    }
     update();
   });
   document.querySelectorAll('input, select').forEach((el) => el.addEventListener('input', update));
   update();
   const copySummary = async () => {
-    const feedback = (text) =>
-      document.querySelectorAll('.copy-feedback').forEach((el) => (el.textContent = text));
-    if (!summary) return feedback('Preencha os dados válidos primeiro.');
+    if (!summary) return toast('Preencha os dados válidos primeiro.');
     try {
-      await navigator.clipboard.writeText(
-        summary.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>'),
-      );
-      feedback('Resumo copiado!');
+      await navigator.clipboard.writeText(summary);
+      toast('Resumo copiado!');
     } catch {
-      feedback('Não foi possível copiar neste navegador.');
+      toast('Não foi possível copiar neste navegador.');
     }
   };
   document.querySelectorAll('[data-copy]').forEach((button) => button.addEventListener('click', copySummary));
