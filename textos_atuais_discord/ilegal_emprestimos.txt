@@ -1,0 +1,32 @@
+# 💵 Empréstimos de Dinheiro
+
+Os empréstimos são uma forma de ajudar jogadores que conhecemos e, de quebra, ganhar um dinheirinho extra! 💰
+
+### 📋 Regras
+
+- 💰 **Valor máximo:** $500.000 por jogador.
+- 📅 **Prazo:** até 7 dias corridos (vida real).
+- 📈 **Juros fixos:** 20%.
+- 🏦 **Mecânica:** 5%.
+- 👨‍🔧 **Funcionário:** 15%.
+- 📦 Todo dinheiro deve sair e retornar pelo baú da Mecânica.
+
+### 💵 Exemplo prático
+
+Você emprestou **$100.000** e recebeu **$120.000** de volta.
+
+- 🏦 Deposita **$105.000** no baú.
+- 💰 Fica com **$15.000** de lucro.
+
+### 📝 Registro obrigatório
+
+Todo empréstimo deve ser registrado neste canal, informando:
+
+- 👤 Nome do jogador.
+- 💵 Valor emprestado e total a receber.
+- 📅 Data e prazo de pagamento.
+- 👨‍🔧 Funcionário responsável.
+
+Após o pagamento, informe que o empréstimo foi quitado.
+
+⚠️ **Empreste com responsabilidade!** O dinheiro é da Mecânica, e o limite de $500.000 vale por jogador, mesmo que ele solicite vários empréstimos.

@@ -1,0 +1,14 @@
+# 🏢 Taxa de Garagem
+
+A garagem da Mecânica permanecerá **fechada**, sendo aberta mediante pagamento de uma taxa.
+
+### 💰 Valores e regras
+
+- 🚗 **Taxa de acesso:** $2.000 por abertura.
+- 🔒 A garagem deve permanecer fechada quando não estiver em uso.
+- ✅ Após o pagamento, o mecânico deverá liberar o acesso ao cliente.
+- ✅ Ao finalizar o atendimento, feche a garagem novamente.
+
+⚠️ **Não libere o acesso sem o pagamento da taxa**, salvo nas situações de isenção previstas nas regras da Mecânica. Ou Policial e Bombeiros.
+
+🔧 Mantenha a organização e o controle de acesso à garagem!

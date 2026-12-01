@@ -1,0 +1,45 @@
+# 🚛 Guinchos e Reboques
+
+A Mecânica realiza atendimentos de guincho, transporte de veículos e recolhimento de veículos abandonados.
+
+### 💰 Valores dos serviços
+
+- 🚛 **Deslocamento:** $4.000 fixos por chamado, independentemente do motivo.
+- 🔧 **Conserto no local:** seguir os valores de [🔧・consertos](https://discord.com/channels/1573840611604168804/1576437414455681054).
+- 🪝 **Reboque solicitado pelo cliente:** $2.000 adicionais, independentemente do destino.
+
+**📌 Exemplo:** Um cliente solicita guincho para levar seu carro até a oficina. Total: $6.000 ($4.000 de deslocamento + $2.000 de reboque).
+
+### 🚗 Recolhimento de veículos
+
+Podemos recolher veículos abandonados ou mediante solicitação policial.
+
+**📋 Procedimento:**
+
+1. 👀 **Verifique o local:** antes de recolher um veículo aparentemente abandonado, pergunte se o proprietário está por perto. Se estiver, dê a oportunidade de regularizar a situação.
+2. 🚛 **Recolha o veículo:** caso ninguém se apresente, leve-o ao pátio.
+3. 👮 **Aplique a multa:** utilize `/multar` para identificar o proprietário e aplicar a multa correspondente.
+4. 📢 **Avise o proprietário:** informe no chat global que o veículo foi recolhido e está disponível no pátio.
+5. 📝 **Registre o recolhimento:** informe no canal [👨‍🏭・informar-servicos](https://discord.com/channels/1573840611604168804/1576453992710676490).
+
+### 🏢 Retirada do pátio
+
+O proprietário poderá retirar seu veículo mediante o pagamento da **taxa fixa correspondente à categoria do veículo**, conforme tabela abaixo.
+
+📋 **Tabela de taxas:** *(adicionar aqui)*
+
+### ⏱️ Prazo para desmanche
+
+- ⏳ O proprietário terá **30 minutos reais** para retirar o veículo.
+- 📝 A contagem começa no momento do registro em `👨‍🏭・informar-servicos`.
+- ✅ Após esse prazo, caso o veículo continue no pátio, o mecânico poderá realizar o desmanche.
+- 💰 **O dinheiro obtido com o desmanche pertence integralmente ao mecânico que o realizou.**
+
+### ⚠️ Importante
+
+- ❌ Não recolha veículos quando o proprietário estiver presente e puder regularizar a situação.
+- ❌ Não realize desmanches antes dos 30 minutos.
+- ✅ Registre todos os recolhimentos para garantir transparência.
+- ✅ Respeite as regras da cidade e os procedimentos de reboque.
+
+**🔧 Nosso objetivo é manter a cidade organizada, respeitando os jogadores e garantindo um serviço justo!**

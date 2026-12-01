@@ -1,0 +1,584 @@
+# Projeto: Atlas RP — Central de Utilitários
+
+## 1. Objetivo
+
+Desenvolva uma aplicação web responsiva, moderna e instalável como PWA, destinada aos jogadores do servidor Atlas RP (Arma Reforger).
+
+A aplicação será uma central de consultas, tabelas e calculadoras para atividades comerciais e serviços dentro do jogo.
+
+**Requisitos fundamentais:**
+
+- Interface profissional, intuitiva e otimizada para dispositivos móveis.
+- Hospedagem gratuita via GitHub Pages.
+- Funcionamento completamente estático, sem backend.
+- Não utilizar banco de dados remoto.
+- Não exigir cadastro, autenticação ou login.
+- Acesso direto por URL, inclusive a partir do Discord.
+- Suporte opcional à instalação como PWA.
+- Funcionamento offline após o carregamento e armazenamento dos recursos necessários.
+- Arquitetura modular para adicionar novos utilitários futuramente.
+- Todas as informações financeiras utilizarão a moeda fictícia do jogo, representada por `$`.
+
+O projeto não deve possuir funcionalidades que dependam obrigatoriamente de serviços externos.
+
+---
+
+## 2. Tecnologias
+
+Utilizar preferencialmente:
+
+- React
+- TypeScript
+- Vite
+- Tailwind CSS
+- Lucide Icons
+- vite-plugin-pwa
+- JSON ou arquivos TypeScript tipados para configurações e tabelas
+- localStorage para preferências locais, quando necessário
+- GitHub Actions para publicação automatizada no GitHub Pages
+
+Evitar dependências desnecessárias.
+
+A aplicação deve ser simples de manter e compilar.
+
+Configurar corretamente o `base path` para publicação em repositórios GitHub Pages, incluindo manifest, ícones, service worker e recursos estáticos.
+
+---
+
+## 3. Identidade visual e experiência
+
+A aplicação deverá possuir uma identidade visual própria, inspirada em sistemas modernos de gestão, oficinas e serviços comerciais.
+
+### Direção visual
+
+- Tema escuro como padrão.
+- Tons de grafite e cinza-chumbo.
+- Cor de destaque em dourado discreto ou âmbar.
+- Alto contraste para facilitar leitura.
+- Cards com cantos suavemente arredondados.
+- Ícones consistentes.
+- Animações discretas.
+- Tipografia moderna e legível.
+- Layout que aproveite adequadamente telas grandes e pequenas.
+
+Evitar excesso de dourado, efeitos chamativos ou aparência de painel genérico de administração.
+
+A interface deve transmitir organização, qualidade e confiabilidade.
+
+### Navegação
+
+No desktop, utilizar menu lateral.
+
+No celular, utilizar navegação inferior ou menu compacto, priorizando o acesso rápido às ferramentas.
+
+Cada módulo deverá ocupar sua própria página ou seção, sem criar uma única tela com rolagem infinita contendo todas as funcionalidades.
+
+A aplicação deverá conter:
+
+1. Página inicial.
+2. Valores de consertos.
+3. Customizações.
+4. Guinchos, pátio e desmanche.
+5. Taxas de garagem.
+6. Empréstimos.
+7. Armas curtas.
+8. Mercadorias restritas.
+
+A navegação deve funcionar sem recarregamento completo da página.
+
+---
+
+## 4. Página inicial
+
+Criar uma página inicial com:
+
+- Identidade visual do projeto.
+- Nome "Atlas RP — Central de Utilitários".
+- Breve descrição do sistema.
+- Cards de acesso rápido aos módulos.
+- Identificação visual das ferramentas disponíveis.
+- Identificação dos módulos em desenvolvimento.
+
+Os módulos ainda indisponíveis deverão aparecer com indicação "Em criação", sem apresentar funcionalidades fictícias.
+
+---
+
+## 5. Módulo: Valores de consertos
+
+**Status: Implementar.**
+
+Este módulo será uma das principais ferramentas da aplicação.
+
+### 5.1. Catálogo de veículos
+
+O sistema deverá permitir consultar veículos por:
+
+- Nome.
+- Categoria.
+- Valor de mercado no jogo.
+- Valor máximo permitido para conserto.
+
+Categorias previstas:
+
+- Carros.
+- Caminhonetes.
+- Motocicletas.
+- Caminhões.
+- Veículos especiais.
+- Aeronaves, quando aplicável.
+
+A lista definitiva de veículos e seus respectivos valores será fornecida posteriormente.
+
+Não inventar veículos ou preços para a tabela oficial.
+
+### 5.2. Cálculo de consertos
+
+Implementar uma calculadora que utilize a regra de cobrança estabelecida para a mecânica do servidor.
+
+**Regra obrigatória: nenhum conserto poderá ultrapassar $30.000, independentemente do valor do veículo.**
+
+O limite deve ser aplicado automaticamente.
+
+A fórmula de cobrança, os percentuais e demais parâmetros deverão ser centralizados em um arquivo de configuração, permitindo atualização sem alterações na interface.
+
+Caso alguma parte da fórmula ainda não tenha sido fornecida, implementar a estrutura e sinalizar o parâmetro pendente, sem presumir valores.
+
+### 5.3. Interface da calculadora
+
+Permitir:
+
+1. Pesquisar e selecionar um veículo.
+2. Visualizar seu valor de mercado.
+3. Consultar seu limite máximo de conserto.
+4. Informar os parâmetros exigidos pela regra de cálculo.
+5. Visualizar o valor calculado.
+6. Identificar quando o teto de cobrança foi aplicado.
+7. Copiar o orçamento formatado.
+
+O cálculo deverá atualizar automaticamente conforme o usuário altera os campos.
+
+### 5.4. Tabela de consulta
+
+Criar uma tabela com:
+
+| Veículo | Categoria | Valor do veículo | Conserto máximo |
+|---|---|---|---|
+
+Permitir busca textual e filtragem por categoria.
+
+No celular, adaptar a apresentação para cards ou tabela horizontal utilizável.
+
+---
+
+## 6. Módulo: Customizações
+
+**Status: Em criação.**
+
+Criar a estrutura do módulo, mas não implementar cálculos ou tabelas definitivas.
+
+Exibir:
+
+- Título "Customizações".
+- Mensagem "Este módulo está em desenvolvimento".
+- Ícone relacionado à personalização de veículos.
+
+Preparar a arquitetura para futuramente incluir:
+
+- Catálogo de customizações.
+- Valores por modificação.
+- Cálculo de orçamentos.
+- Combinação de serviços.
+
+Não atribuir preços fictícios.
+
+---
+
+## 7. Módulo: Guinchos, pátio e desmanche
+
+**Status: Implementar estrutura funcional e configurável.**
+
+Este módulo reunirá três serviços relacionados.
+
+### 7.1. Guinchos
+
+Desenvolver uma calculadora de serviço de guincho.
+
+Prever campos configuráveis para:
+
+- Tipo ou categoria do veículo.
+- Tipo de atendimento.
+- Distância percorrida, caso a regra utilize distância.
+- Taxas adicionais previstas.
+- Valor total.
+
+Os parâmetros de cobrança serão definidos posteriormente.
+
+Não presumir a existência de cobrança por quilometragem se isso não fizer parte da regra oficial.
+
+### 7.2. Pátio
+
+Criar uma calculadora de permanência em pátio.
+
+Prever:
+
+- Categoria do veículo.
+- Data e horário de entrada.
+- Data e horário de retirada.
+- Período total de permanência.
+- Taxa de entrada, se aplicável.
+- Valor por período.
+- Valor total.
+
+As regras de arredondamento, diárias e tarifas deverão ser configuráveis.
+
+### 7.3. Desmanche
+
+Criar a estrutura para consultar e calcular valores relacionados ao desmanche de veículos.
+
+Prever:
+
+- Seleção do veículo.
+- Valor de referência.
+- Percentual ou valor aplicável ao desmanche.
+- Resultado calculado.
+
+A fórmula e as tarifas serão fornecidas posteriormente.
+
+### 7.4. Organização visual
+
+O módulo deverá possuir três abas internas:
+
+- Guincho.
+- Pátio.
+- Desmanche.
+
+Cada aba deverá apresentar somente suas funcionalidades.
+
+---
+
+## 8. Módulo: Taxas de garagem
+
+**Status: Implementar.**
+
+A mecânica terá uma garagem que permanecerá fechada normalmente, sendo disponibilizada mediante pagamento de taxa.
+
+Criar uma calculadora de cobrança pela utilização da garagem.
+
+Prever:
+
+- Tipo de serviço.
+- Tipo ou categoria do veículo, se necessário.
+- Taxa fixa de abertura.
+- Taxas adicionais previstas.
+- Valor total.
+
+As tarifas definitivas serão fornecidas posteriormente.
+
+A interface deverá apresentar claramente o serviço cobrado e permitir copiar o resultado.
+
+As regras devem ficar em um arquivo de configuração independente.
+
+---
+
+## 9. Módulo: Empréstimos
+
+**Status: Implementar.**
+
+Criar uma calculadora financeira para empréstimos realizados dentro do RP.
+
+### 9.1. Campos
+
+- Valor solicitado.
+- Taxa de juros.
+- Prazo.
+- Número de parcelas, quando aplicável.
+- Modalidade de cálculo.
+
+As taxas e modalidades oficiais deverão ser configuráveis.
+
+### 9.2. Resultados
+
+Apresentar:
+
+- Valor principal.
+- Taxa aplicada.
+- Juros totais.
+- Valor total devido.
+- Valor por parcela, quando aplicável.
+- Data de vencimento, caso informada.
+
+### 9.3. Regras
+
+Permitir configurar o modelo de juros utilizado pelo servidor.
+
+Não assumir juros compostos ou simples sem definição.
+
+Não presumir que empréstimos parcelados e empréstimos com pagamento único utilizam as mesmas regras.
+
+### 9.4. Recursos adicionais
+
+- Atualização instantânea dos cálculos.
+- Resumo detalhado.
+- Tabela de parcelas, quando aplicável.
+- Botão para copiar a simulação.
+
+Toda simulação deve apresentar os parâmetros utilizados para que o resultado seja auditável.
+
+---
+
+## 10. Módulo: Armas curtas
+
+**Status: Implementar catálogo.**
+
+Criar uma tabela de consulta dos preços de armas curtas disponíveis no contexto fictício do servidor.
+
+Os preços e modelos serão fornecidos posteriormente.
+
+### Funcionalidades
+
+- Pesquisa por nome.
+- Organização por categoria, quando necessário.
+- Exibição do valor unitário.
+- Consulta rápida de preços.
+- Calculadora de quantidade e valor total, quando aplicável.
+
+Os dados deverão ficar em arquivo de configuração.
+
+Não inventar modelos ou preços.
+
+---
+
+## 11. Módulo: Mercadorias restritas
+
+**Status: Em criação.**
+
+Criar apenas a página e a estrutura para expansão futura.
+
+Exibir uma mensagem informando que o módulo ainda está em desenvolvimento.
+
+Não incluir produtos, valores ou regras fictícias.
+
+---
+
+## 12. Configurações e gerenciamento dos dados
+
+Todas as tabelas e regras comerciais devem ser mantidas separadamente dos componentes visuais.
+
+Criar uma estrutura organizada, por exemplo:
+
+```text
+src/
+  components/
+  layouts/
+  pages/
+  modules/
+    repairs/
+    customization/
+    towing/
+    garage/
+    loans/
+    handguns/
+    restricted-goods/
+  data/
+    vehicles.json
+    items.json
+    handguns.json
+  config/
+    repairs.ts
+    towing.ts
+    impound.ts
+    dismantling.ts
+    garage.ts
+    loans.ts
+  hooks/
+  utils/
+  types/
+```
+
+Esta estrutura é uma referência e poderá ser refinada conforme necessário.
+
+O projeto deverá diferenciar claramente:
+
+- Dados conhecidos.
+- Regras oficiais configuradas.
+- Dados ainda não fornecidos.
+- Funcionalidades em desenvolvimento.
+
+Nunca utilizar valores fictícios como se fossem oficiais.
+
+Quando faltar uma regra essencial, apresentar um estado informativo adequado em vez de produzir um cálculo incorreto.
+
+---
+
+## 13. Recursos globais
+
+### 13.1. Formatação monetária
+
+Todos os valores deverão utilizar o padrão:
+
+`$ 10.000`
+
+Separador de milhar conforme pt-BR.
+
+Evitar casas decimais quando desnecessárias.
+
+### 13.2. Copiar resultados
+
+As calculadoras deverão possuir um botão para copiar os resultados em texto.
+
+O texto deve ser adequado para compartilhar no Discord.
+
+Exemplo:
+
+```text
+ATLAS RP — ORÇAMENTO
+
+Serviço: Conserto
+Veículo: [Nome]
+Valor do veículo: $ [Valor]
+Valor calculado: $ [Valor]
+Total a cobrar: $ [Valor]
+```
+
+### 13.3. Mensagens e validação
+
+Implementar:
+
+- Validação de valores negativos.
+- Proteção contra campos vazios.
+- Tratamento de números inválidos.
+- Mensagens de erro compreensíveis.
+- Indicação de regras não configuradas.
+- Feedback visual ao copiar informações.
+
+### 13.4. Acessibilidade
+
+- Campos com rótulos.
+- Navegação por teclado.
+- Contraste adequado.
+- Botões com tamanho confortável no celular.
+- Estados de foco e interação.
+- Layout sem cortes ou sobreposições.
+
+---
+
+## 14. PWA
+
+Implementar os recursos necessários para instalação opcional.
+
+Requisitos:
+
+- Manifest válido.
+- Ícones adequados.
+- Service worker.
+- Cache dos arquivos estáticos.
+- Suporte a funcionamento offline.
+- Estratégia adequada de atualização de versões.
+- Instalação opcional em dispositivos compatíveis.
+
+O aplicativo deverá funcionar normalmente pelo navegador, sem exigir instalação.
+
+É importante que atualizações de tabelas e regras não fiquem indefinidamente presas ao cache antigo.
+
+---
+
+## 15. Discord
+
+Nesta primeira versão, não implementar bot ou autenticação Discord.
+
+A aplicação deverá funcionar de maneira independente.
+
+Entretanto, estruturar o projeto de forma que seja possível avaliar futuramente sua adaptação como Discord Activity.
+
+Prever:
+
+- Layout adequado para abertura pelo navegador integrado.
+- Compartilhamento de resultados via cópia.
+- URLs compartilháveis para as diferentes ferramentas.
+- Ausência de dependência de APIs privadas do Discord.
+
+Não implementar chamadas autenticadas à API do Discord no frontend.
+
+Não armazenar tokens, segredos ou credenciais no código público.
+
+---
+
+## 16. Publicação
+
+Preparar o projeto para GitHub Pages.
+
+Requisitos:
+
+- Build de produção funcional.
+- Configuração de caminhos relativos/base URL.
+- Roteamento compatível com hospedagem estática.
+- GitHub Actions para deploy.
+- README com instruções de instalação, desenvolvimento e publicação.
+- Documentação de como atualizar tabelas e configurações.
+
+Evitar qualquer dependência de servidor Node.js em execução após a publicação.
+
+Node.js será utilizado somente no desenvolvimento e no processo de build.
+
+---
+
+## 17. Qualidade e testes
+
+Antes de considerar a implementação concluída:
+
+1. Validar a compilação de produção.
+2. Verificar a navegação entre módulos.
+3. Testar a experiência em telas pequenas.
+4. Testar o funcionamento offline.
+5. Verificar a instalação do PWA.
+6. Validar os limites das calculadoras.
+7. Garantir que o teto de $30.000 nos consertos seja respeitado.
+8. Testar valores extremos e entradas inválidas.
+9. Verificar os botões de cópia.
+10. Validar a compatibilidade com GitHub Pages.
+
+Criar testes automatizados para as funções matemáticas, especialmente limites, percentuais e arredondamentos.
+
+---
+
+## 18. Critérios de entrega
+
+O projeto deverá ser entregue com:
+
+- Interface completa.
+- Navegação funcional.
+- Responsividade mobile-first.
+- PWA configurado.
+- Estrutura preparada para GitHub Pages.
+- Módulos organizados.
+- Dados separados da interface.
+- Calculadoras funcionais quando houver regras suficientes.
+- Estados apropriados para funcionalidades ainda não definidas.
+- README e documentação de manutenção.
+- Nenhuma dependência de backend.
+
+**Importante:** não considerar um módulo concluído se ele apenas apresentar valores demonstrativos ou inventados. Quando faltarem regras ou tabelas, concluir sua estrutura visual e técnica e documentar objetivamente quais informações faltam.
+
+---
+
+## 19. Diretriz final de desenvolvimento
+
+Priorize usabilidade e simplicidade.
+
+Este projeto é uma ferramenta de consulta e cálculo, não um ERP completo.
+
+Não adicionar funcionalidades desnecessárias, como:
+
+- Gestão de usuários.
+- Cadastro de clientes.
+- Banco de dados.
+- Autenticação.
+- Painel administrativo remoto.
+- Integração com serviços pagos.
+- Sistemas complexos de permissões.
+
+O objetivo é que qualquer jogador consiga acessar uma ferramenta, realizar um cálculo e obter a informação desejada em poucos segundos.
+
+Comece definindo a arquitetura, implementando a identidade visual e estruturando a navegação. Depois desenvolva os módulos, mantendo regras e dados isolados da apresentação.
+
+Sempre que faltar uma informação comercial indispensável, solicite-a explicitamente, sem inventá-la.

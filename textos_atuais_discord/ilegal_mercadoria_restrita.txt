@@ -1,0 +1,18 @@
+# 📦 Mercadorias Restritas
+
+🌿 Futuramente, a Mecânica poderá realizar a compra e venda de mercadorias restritas, como o "orégano", criando novas oportunidades de negócios e RP.
+
+### 🚧 Funcionalidade em desenvolvimento
+
+Essa atividade ainda não está disponível. Estamos aguardando a definição dos procedimentos e a liberação pela Prefeitura.
+
+⚠️ **Até segunda ordem, nenhuma negociação de mercadorias restritas está autorizada pela Mecânica.**
+
+Assim que a funcionalidade estiver disponível, publicaremos aqui:
+
+- 💰 Valores de compra e venda.
+- 📦 Limites de quantidade e uso do baú.
+- 🤝 Divisão dos lucros.
+- 📋 Regras e procedimentos.
+
+**🔧 Por enquanto, seguimos aguardando novidades!**

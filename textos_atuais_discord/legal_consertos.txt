@@ -1,0 +1,33 @@
+# 🔧 Consertos de Veículos
+
+Os mecânicos têm liberdade para avaliar os danos e definir um preço justo, considerando o valor do veículo e a gravidade do problema.
+
+### 💰 Regras de cobrança
+
+- 🔧 **Mão de obra fixa:** $2.000 por atendimento.
+- 💵 **Limite do conserto:** 6% do valor do veículo.
+- ✅ A mão de obra é cobrada separadamente e não entra nos 6%.
+- ❌ Nunca ultrapasse o valor máximo permitido.
+- 🤝 Use o bom senso! Nem todo conserto precisa chegar perto do limite.
+
+### 🛠️ Avaliação dos danos
+
+- 🟢 **Leve:** pequenos danos, vidros e rodas.
+- 🟡 **Moderado:** danos intermediários que exigem mais reparos.
+- 🔴 **Grave:** danos extensos, motor destruído ou várias peças comprometidas.
+
+### 🚗 Exemplo prático
+
+Um veículo de **$1.000.000** chega à oficina:
+
+- 🛞 Reparo leve de 4 rodas: aproximadamente $10.000, incluindo mão de obra.
+- 🛞 Troca de 4 rodas: aproximadamente $14.000, incluindo mão de obra.
+- ⚙️ Motor danificado: até $20.000 pelo motor, dependendo da gravidade, mais mão de obra.
+- 🚗 Vários componentes destruídos: avaliar o conjunto dos danos, respeitando o limite total.
+
+**⚠️ O limite é uma proteção contra cobranças abusivas, não uma meta de quanto cobrar!**
+
+🔧 **Queremos cobrar de forma justa, respeitando tanto o trabalho do mecânico quanto o dinheiro do cliente.**
+
+
+Caso tenhamos problemas, faremos tabela fixa.
