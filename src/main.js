@@ -64,7 +64,7 @@ const input = (id, label, placeholder = '0', extra = '') =>
 const exempt = () =>
   `<label class="check"><input id="exempt" type="checkbox"> Atendimento a policial ou bombeiro <span>Isento de cobrança</span></label><p class="hint">Policiais e bombeiros não pagam por consertos, reboques, socorros ou uso da garagem. Doações são sempre voluntárias.</p>`;
 const copy = () =>
-  '<button class="button secondary" id="copy">⧉ &nbsp; Copiar resumo</button><span class="copy-feedback" role="status"></span>';
+  '<button class="button secondary" type="button" data-copy>⧉ &nbsp; Copiar resumo</button><span class="copy-feedback" role="status"></span>';
 const notice = (text, kind = 'info') =>
   `<div class="notice ${kind}"><span>${kind === 'warning' ? '!' : 'i'}</span><p>${text}</p></div>`;
 function home() {
@@ -82,7 +82,7 @@ function home() {
 }
 function repairs() {
   return `${header('OFICINA / 01', 'Consertos', 'Calcule o limite de cobrança e prepare o orçamento do atendimento.')}${notice('O catálogo oficial de veículos ainda não foi fornecido. Informe o valor de mercado manualmente para calcular o limite.')}
-<div class="two-col">${card('Dados do atendimento', `<div class="vehicle-picker"><span class="vehicle-placeholder" aria-hidden="true">🚗</span><div><label for="vehicle-select">Selecionar veículo</label><select id="vehicle-select"><option value="">${vehicles.length ? 'Selecione um veículo' : 'Catálogo aguardando veículos'}</option>${vehicles.map((v, i) => `<option value="${i}">${esc(v.name)} — ${money(v.price)}</option>`).join('')}</select></div></div><p class="hint">${vehicles.length ? 'Selecione para preencher o nome e o valor automaticamente.' : 'Quando a lista oficial estiver disponível, os veículos aparecerão aqui.'}</p><label for="vehicle">Veículo <span class="optional">OPCIONAL</span></label><input id="vehicle" type="text" placeholder="Nome do veículo">${input('market', 'Valor de mercado do veículo')}${input('proposed', 'Valor avaliado para o reparo', '0')}${exempt()}`)}${card('Resumo do orçamento', `<div id="repair-result" class="result-empty">Informe o valor do veículo para começar.</div>${copy()}`)}</div>${card('Como funciona', `<div class="rule-grid"><div><strong>06%</strong><p>Limite do reparo sobre o valor do veículo.</p></div><div><strong>${money(rules.repairLabor)}</strong><p>Mão de obra fixa, cobrada separadamente.</p></div><div><strong>${money(rules.repairCap)}</strong><p>Teto total por conserto, incluindo mão de obra.</p></div></div><p class="hint">O limite é uma proteção, não uma meta. Avalie a gravidade e cobre um valor justo.</p>`)}`;
+<div class="two-col">${card('Dados do atendimento', `<div class="vehicle-picker"><span class="vehicle-placeholder" aria-hidden="true">🚗</span><div><label for="vehicle-select">Selecionar veículo</label><select id="vehicle-select"><option value="">${vehicles.length ? 'Selecione um veículo' : 'Catálogo aguardando veículos'}</option>${vehicles.map((v, i) => `<option value="${i}">${esc(v.name)} — ${money(v.price)}</option>`).join('')}</select></div></div><p class="hint">${vehicles.length ? 'Selecione para preencher o nome e o valor automaticamente.' : 'Quando a lista oficial estiver disponível, os veículos aparecerão aqui.'}</p><label for="vehicle">Veículo <span class="optional">OPCIONAL</span></label><input id="vehicle" type="text" placeholder="Nome do veículo">${input('market', 'Valor de mercado do veículo')}${input('proposed', 'Valor avaliado para o reparo', '0', 'aria-describedby="proposed-warning"')}<p id="proposed-warning" class="field-warning" role="status"></p>${exempt()}`)}${card('Resumo do orçamento', `<div id="repair-result" class="result-empty">Informe o valor do veículo para começar.</div>${copy()}`)}</div>${card('Como funciona', `<div class="rule-grid"><div><strong>06%</strong><p>Limite do reparo sobre o valor do veículo.</p></div><div><strong>${money(rules.repairLabor)}</strong><p>Mão de obra fixa, cobrada separadamente.</p></div><div><strong>${money(rules.repairCap)}</strong><p>Teto total por conserto, incluindo mão de obra.</p></div></div><p class="hint">O limite é uma proteção, não uma meta. Avalie a gravidade e cobre um valor justo.</p>`)}`;
 }
 function towing() {
   return `${header('OFICINA / 03', 'Guincho e pátio', 'Informações para atendimento, recolhimento e desmanche.')}<div class="tabs">${[
@@ -111,12 +111,40 @@ function pending(id) {
   const restricted = id === 'mercadorias';
   return `${header(restricted ? 'RP FORA DA LEI / 07' : 'OFICINA / 02', restricted ? 'Mercadorias restritas' : 'Customizações', restricted ? 'Informações sobre futuras atividades.' : 'Personalizações e modificações de veículos.')}${card('Em criação', `<div class="empty"><span>◈</span><h2>Este módulo está em desenvolvimento.</h2><p>${restricted ? 'A atividade ainda não está disponível. Até segunda ordem, nenhuma negociação de mercadorias restritas está autorizada pela Mecânica; aguardamos procedimentos e liberação pela Prefeitura.' : 'Os administradores ainda estão definindo os serviços e valores.'}</p></div>`)}`;
 }
+const hasTotal = (id) =>
+  ['consertos', 'garagem', 'emprestimos', 'armas'].includes(id) ||
+  (id === 'guincho' && state.tab === 'guincho');
+const totalBar = () =>
+  `<div class="total-bar"><div><span class="total-bar-label"></span><strong class="total-bar-value"></strong><span class="copy-feedback" role="status"></span></div><button class="button" type="button" data-copy>Copiar</button></div>`;
+// O teclado virtual pode cobrir a página sem redimensioná-la; a barra do total sobe junto com ele.
+function syncKeyboard() {
+  const viewport = window.visualViewport;
+  if (!viewport) return;
+  const typing = document.activeElement?.matches('input:not([type=checkbox]), select');
+  const open = typing && viewport.scale < 1.05 && window.innerHeight - viewport.height > 120;
+  const covered = open ? Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop) : 0;
+  document.documentElement.classList.toggle('keyboard-open', open);
+  document.documentElement.style.setProperty('--keyboard', `${covered}px`);
+}
+function keepFieldVisible() {
+  syncKeyboard();
+  const bar = document.querySelector('.total-bar');
+  if (!bar || !document.documentElement.classList.contains('keyboard-open')) return;
+  const overlap =
+    document.activeElement.getBoundingClientRect().bottom + 12 - bar.getBoundingClientRect().top;
+  if (overlap > 0) window.scrollBy(0, overlap);
+}
+window.visualViewport?.addEventListener('resize', keepFieldVisible);
+window.visualViewport?.addEventListener('scroll', syncKeyboard);
+document.addEventListener('focusin', () => requestAnimationFrame(keepFieldVisible));
+document.addEventListener('focusout', () => requestAnimationFrame(syncKeyboard));
 function render() {
   const id = current(),
     m = modules.find((x) => x.id === id);
-  app.innerHTML = `<div class="fiction">CONTEÚDO FICTÍCIO <span>•</span> SERVIDOR ATLAS RP</div>${m.illegal ? '<div class="illegal">⚠ &nbsp; RP FORA DA LEI: PARTICIPAÇÃO POR SUA CONTA E RISCO. VOCÊ PODE SER PRESO NO RP.</div>' : ''}<div class="shell"><aside class="sidebar"><a class="brand" href="#/inicio"><img src="./logo.png" alt=""><div><strong>ATLAS <span>RP</span></strong><small>CENTRAL DA MECÂNICA</small></div></a><div class="side-label">MENU DE NAVEGAÇÃO</div><nav>${nav()}</nav>${installControl()}<div class="side-footer"><span class="online-dot"></span><div><strong>Central de utilitários</strong><small>Feito para a comunidade</small></div></div></aside><div class="main"><div class="topbar"><div><span class="topbar-label">MECÂNICA ATLAS</span><span class="slash">/</span> ${m.name}</div><span class="topbar-right"><span class="online-dot"></span> CENTRAL DE UTILITÁRIOS</span></div><main>${id === 'inicio' ? home() : id === 'consertos' ? repairs() : id === 'guincho' ? towing() : id === 'garagem' ? garage() : id === 'emprestimos' ? loans() : id === 'armas' ? arms() : pending(id)}</main><footer>ATLAS RP <span>·</span> CENTRAL DE UTILITÁRIOS <span> / </span> CONTEÚDO FICTÍCIO</footer></div></div><nav class="mobile-nav"><a href="#/inicio">⌂<small>Início</small></a><a href="#/consertos">⚒<small>Consertos</small></a><a href="#/guincho">↗<small>Guincho</small></a><a href="#/garagem">▣<small>Garagem</small></a><button id="menu-toggle">☰<small>Menu</small></button></nav><div class="mobile-menu" hidden><div class="mobile-menu-head">NAVEGAÇÃO <button id="menu-close">✕</button></div>${nav()}${installControl()}</div>`;
+  app.innerHTML = `<div class="fiction">CONTEÚDO FICTÍCIO <span>•</span> SERVIDOR ATLAS RP</div>${m.illegal ? '<div class="illegal">⚠ &nbsp; RP FORA DA LEI: PARTICIPAÇÃO POR SUA CONTA E RISCO. VOCÊ PODE SER PRESO NO RP.</div>' : ''}<div class="shell"><aside class="sidebar"><a class="brand" href="#/inicio"><img src="./logo.png" alt=""><div><strong>ATLAS <span>RP</span></strong><small>CENTRAL DA MECÂNICA</small></div></a><div class="side-label">MENU DE NAVEGAÇÃO</div><nav>${nav()}</nav>${installControl()}<div class="side-footer"><span class="online-dot"></span><div><strong>Central de utilitários</strong><small>Feito para a comunidade</small></div></div></aside><div class="main"><div class="topbar"><div><span class="topbar-label">MECÂNICA ATLAS</span><span class="slash">/</span> ${m.name}</div><span class="topbar-right"><span class="online-dot"></span> CENTRAL DE UTILITÁRIOS</span></div><main>${id === 'inicio' ? home() : id === 'consertos' ? repairs() : id === 'guincho' ? towing() : id === 'garagem' ? garage() : id === 'emprestimos' ? loans() : id === 'armas' ? arms() : pending(id)}</main>${hasTotal(id) ? totalBar() : ''}<footer>ATLAS RP <span>·</span> CENTRAL DE UTILITÁRIOS <span> / </span> CONTEÚDO FICTÍCIO</footer></div></div><nav class="mobile-nav"><a href="#/inicio">⌂<small>Início</small></a><a href="#/consertos">⚒<small>Consertos</small></a><a href="#/guincho">↗<small>Guincho</small></a><a href="#/garagem">▣<small>Garagem</small></a><button id="menu-toggle">☰<small>Menu</small></button></nav><div class="mobile-menu" hidden><div class="mobile-menu-head">NAVEGAÇÃO <button id="menu-close">✕</button></div>${nav()}${installControl()}</div>`;
   bind(id);
   updateInstallControls();
+  syncKeyboard();
   window.scrollTo(0, 0);
 }
 function bind(id) {
@@ -137,6 +165,16 @@ function bind(id) {
       }),
   );
   let summary = '';
+  const showTotal = (label, value) => {
+    const bar = document.querySelector('.total-bar');
+    if (!bar) return;
+    bar.querySelector('.total-bar-label').textContent = label;
+    bar.querySelector('.total-bar-value').textContent = value;
+  };
+  const warnProposed = (text) => {
+    const warning = document.querySelector('#proposed-warning');
+    if (warning && warning.textContent !== text) warning.textContent = text;
+  };
   const val = (id) => Number(document.getElementById(id)?.value);
   const checked = (id) => document.getElementById(id)?.checked;
   const output = (id, rows, total, label = 'Total a cobrar') => {
@@ -145,18 +183,23 @@ function bind(id) {
       `<div class="total"><span>${label}</span><strong>${total}</strong></div>`;
     summary =
       `ATLAS RP — ${mTitle()}\n\n` + rows.map(([a, b]) => `${a}: ${b}`).join('\n') + `\n${label}: ${total}`;
+    showTotal(label, total);
   };
   const mTitle = () => modules.find((m) => m.id === id).name.toUpperCase();
   function update() {
     summary = '';
+    showTotal('Preencha os dados', '—');
+    document.querySelectorAll('.copy-feedback').forEach((el) => (el.textContent = ''));
     if (id === 'consertos') {
       let market = val('market'),
         p = val('proposed');
       if (!market || market < 0 || p < 0 || !Number.isFinite(market) || !Number.isFinite(p)) {
         document.querySelector('#repair-result').textContent = 'Informe valores válidos para calcular.';
+        warnProposed('');
         return;
       }
       let r = repair(market, p, checked('exempt'));
+      warnProposed(p > r.limit ? `Acima do limite: serão considerados ${money(r.limit)}.` : '');
       let rows = [
         ['Veículo', esc(document.querySelector('#vehicle').value || 'Não informado')],
         ['Valor de mercado', money(market)],
@@ -266,21 +309,20 @@ function bind(id) {
   });
   document.querySelectorAll('input, select').forEach((el) => el.addEventListener('input', update));
   update();
-  document.querySelector('#copy')?.addEventListener('click', async () => {
-    let feedback = document.querySelector('.copy-feedback');
-    if (!summary) {
-      feedback.textContent = 'Preencha os dados válidos primeiro.';
-      return;
-    }
+  const copySummary = async () => {
+    const feedback = (text) =>
+      document.querySelectorAll('.copy-feedback').forEach((el) => (el.textContent = text));
+    if (!summary) return feedback('Preencha os dados válidos primeiro.');
     try {
       await navigator.clipboard.writeText(
         summary.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>'),
       );
-      feedback.textContent = 'Resumo copiado!';
+      feedback('Resumo copiado!');
     } catch {
-      feedback.textContent = 'Não foi possível copiar neste navegador.';
+      feedback('Não foi possível copiar neste navegador.');
     }
-  });
+  };
+  document.querySelectorAll('[data-copy]').forEach((button) => button.addEventListener('click', copySummary));
 }
 window.addEventListener('hashchange', render);
 render();

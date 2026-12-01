@@ -16,4 +16,4 @@ Edite `src/data.js` para atualizar tarifas, percentuais e armas. Os textos e int
 
 No conserto, o teto inicial de $ 30.000 foi aplicado ao valor total, incluindo a mão de obra; os 6% limitam o reparo. Policiais e bombeiros são isentos de cobrança nos serviços indicados; doações são voluntárias. O limite de empréstimo por jogador depende de conferência manual dos demais empréstimos.
 
-O service worker mantém arquivos estáticos disponíveis offline depois de acessados e prioriza a rede para receber atualizações. Após mudar o código, altere o nome de `CACHE` em `public/sw.js` para descartar caches antigos. A instalação depende do suporte do navegador e de HTTPS ou localhost. A interface usa fontes disponíveis no dispositivo.
+O service worker mantém arquivos estáticos disponíveis offline depois de acessados e prioriza a rede para receber atualizações. Após mudar o código, altere o nome de `CACHE` em `public/sw.js` para descartar caches antigos. A instalação depende do suporte do navegador e de HTTPS ou localhost. As fontes DM Sans e Space Grotesk ficam em `public/fonts` (licença SIL OFL incluída) e também funcionam offline.
