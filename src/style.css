@@ -1073,3 +1073,17 @@ select {
 .weapon-negotiation input[type=range][data-level='low'] { accent-color: #8dcf89; }
 .weapon-negotiation input[type=range][data-level='medium'] { accent-color: #e4bf58; }
 .weapon-negotiation input[type=range][data-level='high'] { accent-color: #ee8277; }
+
+/* Indicador de pátio e ações rápidas */
+.mobile-nav a, .sidebar .nav-link { position: relative; }
+.patio-badge { display: grid; place-items: center; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 10px; background: #dfb35f; color: #171b1b; font-size: 11px; line-height: 1; font-weight: 700; }
+.mobile-nav .patio-badge { position: absolute; top: 1px; left: calc(50% + 10px); }
+.sidebar .patio-badge { margin-left: auto; }
+.patio-confirm-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+.patio-confirm-actions .button { min-width: 92px; }
+@media (max-width: 760px) {
+  .header .clear-button { min-height: 40px; padding-inline: 9px; }
+  .weapon-list { margin-top: 6px; }
+  .weapon-row { min-height: 54px; }
+  .weapon-negotiation { padding-bottom: 6px; }
+}

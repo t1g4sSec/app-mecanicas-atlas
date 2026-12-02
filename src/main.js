@@ -237,19 +237,40 @@ document.addEventListener('focusout', () => requestAnimationFrame(syncKeyboard))
   }),
 );
 
+const calculationScreens = ['consertos', 'guincho', 'emprestimos', 'armas'];
+const sessionPrefix = 'atlas-calculo-v1-';
+function calculationInputs() {
+  return [...document.querySelectorAll('.screen input, .screen select')].filter((input) => input.id !== 'vehicle-search');
+}
+function saveCalculation(id) {
+  if (!calculationScreens.includes(id)) return;
+  try { sessionStorage.setItem(sessionPrefix + id, JSON.stringify(calculationInputs().map((input) => ({ value: input.value, checked: input.checked })))); } catch {}
+}
+function restoreCalculation(id) {
+  if (!calculationScreens.includes(id)) return;
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(sessionPrefix + id) || 'null');
+    if (!Array.isArray(saved)) return;
+    calculationInputs().forEach((input, i) => { if (saved[i]) { input.value = saved[i].value; if (input.type === 'radio' || input.type === 'checkbox') input.checked = saved[i].checked; } });
+    const selected = document.querySelector('#vehicle-select');
+    if (selected && selected.value !== '' && vehicles[Number(selected.value)]) document.querySelector('#vehicle-selected').textContent = vehicles[Number(selected.value)].name;
+  } catch {}
+}
 function render() {
   const id = current(),
     m = module(id),
     title = m.name;
   app.innerHTML = `<div class="app">
 <aside class="sidebar"><a class="brand" href="#/consertos"><img src="./logo.webp" alt=""><strong>ATLAS <span>RP</span></strong></a><nav aria-label="Principal">${nav(modules)}${discordRules}${discordLinks}</nav>${installControl()}</aside>
-<header class="header"><img src="./logo.webp" alt=""><div><h1>${title}</h1><p>Conteúdo fictício · Atlas RP</p></div>${ruleSheets[id] ? `<button class="button secondary" type="button" data-open="rules" aria-haspopup="dialog">${icon('info')} Regras</button>` : ''}</header>
+<header class="header"><img src="./logo.webp" alt=""><div><h1>${title}</h1><p>Conteúdo fictício · Atlas RP</p></div>${calculationScreens.includes(id) ? '<button class="button secondary clear-button" type="button" data-clear>Limpar</button>' : ''}${ruleSheets[id] ? `<button class="button secondary" type="button" data-open="rules" aria-haspopup="dialog">${icon('info')} Regras</button>` : ''}</header>
 ${m.illegal ? `<p class="illegal">${icon('triangle-alert')}<span>RP fora da lei: participação por sua conta e risco. Você pode ser preso no RP.</span></p>` : ''}
 <main class="screen ${id === 'consertos' ? 'repair-screen' : id === 'guincho' ? 'towing-screen' : ''}">${screens[id] ? screens[id]() : pending(id)}</main>
 <div class="toast" role="status"></div>
 ${hasTotal(id) ? totalBar() : ''}${mobileNav(id)}</div>
-${sheet('more', 'Mais', `<nav aria-label="Mais ferramentas">${nav(modules.filter((item) => !isShortcut(item.id)))}${discordRules}${discordLinks}</nav>${installControl()}`)}${hasTotal(id) ? sheet('details', 'Detalhes do cálculo', '<div class="result"></div>') : ''}${ruleSheets[id] ? sheet('rules', `Regras: ${m.name}`, ruleSheets[id]()) : ''}`;
+${id === 'patio' ? sheet('patio-confirm', 'Concluir registro?', '<p id="patio-confirm-text"></p><div class="patio-confirm-actions"><button class="button secondary" type="button" data-close>Cancelar</button><button class="button" type="button" id="patio-confirm-submit">Concluir</button></div>') : ''}${sheet('more', 'Mais', `<nav aria-label="Mais ferramentas">${nav(modules.filter((item) => !isShortcut(item.id)))}${discordRules}${discordLinks}</nav>${installControl()}`)}${hasTotal(id) ? sheet('details', 'Detalhes do cálculo', '<div class="result"></div>') : ''}${ruleSheets[id] ? sheet('rules', `Regras: ${m.name}`, ruleSheets[id]()) : ''}`;
+  restoreCalculation(id);
   bind(id);
+  patioTick();
   updateInstallControls();
   syncKeyboard();
 }
@@ -276,9 +297,27 @@ function patioTick() {
       }
     }
   }
+  const readyCount = items.filter((item) => item.createdAt + rules.impoundMinutes * 60000 <= now).length;
+  document.querySelectorAll('a[href="#/patio"]').forEach((link) => {
+    let badge = link.querySelector('.patio-badge');
+    if (!readyCount) { badge?.remove(); link.removeAttribute('aria-label'); return; }
+    if (!badge) { badge = document.createElement('span'); badge.className = 'patio-badge'; badge.setAttribute('aria-hidden', 'true'); link.append(badge); }
+    badge.textContent = readyCount > 99 ? '99+' : String(readyCount);
+    link.setAttribute('aria-label', `Pátio, ${readyCount} ${readyCount === 1 ? 'veículo liberado' : 'veículos liberados'}`);
+  });
   const container = document.querySelector('#patio-list');
   if (!container) return;
-  if (!items.length) { container.innerHTML = '<p class="patio-empty">Nenhum veículo registrado no pátio.</p>'; return; }
+  if (!items.length) { if (container.dataset.signature !== 'empty') container.innerHTML = '<p class="patio-empty">Nenhum veículo registrado no pátio.</p>'; container.dataset.signature = 'empty'; return; }
+  const signature = items.map((item) => `${item.id}:${item.createdAt + rules.impoundMinutes * 60000 <= now}`).join('|');
+  if (container.dataset.signature === signature && container.querySelectorAll('.patio-item').length === items.length) {
+    items.forEach((item, i) => {
+      const remaining = Math.max(0, Math.ceil((item.createdAt + rules.impoundMinutes * 60000 - now) / 1000));
+      const timer = container.querySelectorAll('.patio-item')[i].querySelector('.patio-timer');
+      if (timer) timer.textContent = `Faltam ${String(Math.floor(remaining / 60)).padStart(2, '0')}:${String(remaining % 60).padStart(2, '0')}`;
+    });
+    return;
+  }
+  container.dataset.signature = signature;
   container.innerHTML = items.map((item) => {
     const remaining = Math.max(0, Math.ceil((item.createdAt + rules.impoundMinutes * 60000 - now) / 1000));
     const time = `${String(Math.floor(remaining / 60)).padStart(2, '0')}:${String(remaining % 60).padStart(2, '0')}`;
@@ -310,6 +349,11 @@ function bind(id) {
       if (event.target === dialog || event.target.closest('a, [data-close]')) dialog.close();
     }),
   );
+  document.querySelector('[data-clear]')?.addEventListener('click', () => {
+    try { sessionStorage.removeItem(sessionPrefix + id); } catch {}
+    render();
+    toast('Cálculo limpo.');
+  });
   if (id === 'patio') {
     const form = document.querySelector('#patio-form');
     const list = document.querySelector('#patio-list');
@@ -333,12 +377,22 @@ function bind(id) {
       if (!patioSave(items)) { toast('Não foi possível salvar neste dispositivo.'); return; }
       form.reset(); patioTick(); toast('Veículo registrado no pátio.');
     });
+    let pendingId = null;
+    const confirmDialog = document.querySelector('#patio-confirm');
     list.addEventListener('click', (event) => {
       const button = event.target.closest('[data-patio-complete]');
       if (!button) return;
-      const items = patioRead().filter((item) => item.id !== button.dataset.patioComplete);
+      const item = patioRead().find((entry) => entry.id === button.dataset.patioComplete);
+      if (!item) { patioTick(); return; }
+      pendingId = item.id;
+      document.querySelector('#patio-confirm-text').textContent = `Concluir o registro de ${item.vehicle}, de ${item.owner}?`;
+      confirmDialog.showModal();
+    });
+    document.querySelector('#patio-confirm-submit').addEventListener('click', () => {
+      if (!pendingId) return;
+      const items = patioRead().filter((item) => item.id !== pendingId);
       if (!patioSave(items)) { toast('Não foi possível concluir o registro.'); return; }
-      patioTick(); toast('Registro concluído.');
+      pendingId = null; confirmDialog.close(); patioTick(); toast('Registro concluído.');
     });
     updateNotificationStatus(); patioTick();
   }
@@ -403,6 +457,7 @@ function bind(id) {
     }),
   );
   function update() {
+    saveCalculation(id);
     summary = '';
     showTotal('Preencha os dados', '—');
     results.forEach((element) => (element.textContent = 'Preencha os dados para ver o cálculo.'));
@@ -508,12 +563,12 @@ function bind(id) {
       const min = weapons.reduce((sum, weapon, i) => sum + (quantities[i] || 0) * weapon[`${mode}Min`], 0);
       const max = weapons.reduce((sum, weapon, i) => sum + (quantities[i] || 0) * weapon[`${mode}Max`], 0);
       const fraction = Number(slider.value) / 100;
-      slider.dataset.level = fraction < 0.4 ? 'low' : fraction <= 0.6 ? 'medium' : 'high';
+      slider.dataset.level = fraction < 0.4 ? (mode === 'buy' ? 'low' : 'high') : fraction <= 0.6 ? 'medium' : (mode === 'buy' ? 'high' : 'low');
       const unitPrice = (weapon) => Math.round((weapon[`${mode}Min`] + (weapon[`${mode}Max`] - weapon[`${mode}Min`]) * fraction) * 100) / 100;
       const lotTotal = weapons.reduce((sum, weapon, i) => sum + (quantities[i] || 0) * unitPrice(weapon), 0);
       negotiation.hidden = false;
       slider.disabled = !valid;
-      document.querySelector('#lot-price').textContent = valid ? money(lotTotal) : 'Selecione as armas';
+      document.querySelector('#lot-price').textContent = valid ? `${count} ${count === 1 ? 'arma' : 'armas'} · ${money(lotTotal)}` : 'Selecione as armas';
       document.querySelector('#lot-min').textContent = `Mínimo: ${valid ? money(min) : '—'}`;
       document.querySelector('#lot-max').textContent = `Máximo: ${valid ? money(max) : '—'}`;
       slider.setAttribute('aria-valuetext', valid ? money(lotTotal) : 'Selecione as armas');
