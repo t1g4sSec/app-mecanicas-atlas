@@ -933,3 +933,143 @@ select {
     transition: none !important;
   }
 }
+
+/* Seleção de veículo e avaliação visual de dano */
+.vehicle-value { margin-top: 6px; color: var(--muted); font-size: 13px; }
+.damage-visual {
+  --damage: 0;
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 132px;
+  margin: 14px 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: radial-gradient(ellipse at 50% 85%, #4a4934, #171d1b 70%);
+}
+.damage-vehicle { color: #d7b56e; filter: grayscale(calc(var(--damage) * 100%)) brightness(calc(1 - var(--damage) * .3)); transform: rotate(calc(var(--damage) * -5deg)); transition: filter .2s, transform .2s; }
+.damage-vehicle .icon { width: 100px; height: 100px; stroke-width: 1.15; }
+.damage-smoke { position: absolute; top: 4px; right: 30%; color: #a7b1a8; font-size: 42px; opacity: calc(var(--damage) * .8); transform: translateY(calc((1 - var(--damage)) * 15px)); transition: opacity .2s, transform .2s; }
+.damage-marks { position: absolute; top: 67px; color: #edaa69; opacity: var(--damage); font-size: 23px; transition: opacity .2s; }
+.damage-field label { display: flex !important; justify-content: space-between; gap: 8px; }
+.damage-field label strong { color: var(--gold); }
+.field input[type='range'] { height: 28px; padding: 0; border: 0; background: transparent; accent-color: var(--gold); cursor: pointer; }
+.damage-scale { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; }
+
+/* Escolha de veículo e prévia de danos */
+.field input[type='hidden'] { display: none; }
+.vehicle-label { display: block; margin-bottom: 5px; color: #c3cbc2; font-size: 13px; font-weight: 600; }
+.vehicle-select { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 50px; padding: 0 14px; border: 1px solid var(--field-border); border-radius: 12px; background: var(--bg); color: var(--text); text-align: left; font-weight: 600; }
+.vehicle-select span:last-child { color: var(--gold); font-size: 24px; }
+.vehicle-search { margin: 8px 0 14px; }
+.vehicle-list { display: grid; gap: 12px; }
+.vehicle-group h3 { margin: 0 0 6px; color: var(--muted); font-size: 12px; font-weight: 600; }
+.vehicle-choice { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 48px; padding: 8px 12px; border: 0; border-bottom: 1px solid var(--border); background: transparent; color: var(--text); text-align: left; }
+.vehicle-choice:hover, .vehicle-choice:focus-visible { background: var(--gold-soft); }
+.vehicle-choice small { flex-shrink: 0; color: var(--gold); }
+.vehicle-no-results { color: var(--muted); padding: 12px 0; }
+.damage-visual { height: 164px; }
+.damage-vehicle { position: relative; z-index: 1; }
+.damage-vehicle img { display: block; width: 150px; height: 136px; object-fit: contain; image-rendering: pixelated; border-radius: 12px; }
+.damage-cracks { position: absolute; z-index: 2; width: 180px; height: 100px; stroke: #eab18a; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; opacity: calc(var(--damage) * .95); filter: drop-shadow(1px 1px 1px #24100a); transition: opacity .2s; }
+.damage-smoke { z-index: 3; top: 7px; right: calc(50% - 75px); width: 60px; height: 70px; opacity: calc(var(--damage) * .9); transform: translateY(calc((1 - var(--damage)) * 15px)); }
+.damage-smoke i { position: absolute; bottom: 0; width: 22px; height: 22px; border-radius: 50%; background: #9da49d; filter: blur(4px); animation: damage-smoke 2.5s infinite ease-out; }
+.damage-smoke i:nth-child(2) { left: 14px; animation-delay: -.8s; }
+.damage-smoke i:nth-child(3) { left: 28px; animation-delay: -1.6s; }
+.damage-sparks { position: absolute; z-index: 3; bottom: 20px; color: #ffa758; opacity: calc(var(--damage) * var(--damage)); font-size: 24px; }
+@keyframes damage-smoke { from { transform: translateY(0) scale(.6); opacity: .8; } to { transform: translateY(-45px) scale(1.7); opacity: 0; } }
+
+/* Consertos: aproveita a altura disponível sem comprimir a lista de veículos. */
+@media (max-width: 760px) {
+  .repair-screen { padding-block: 8px; }
+  .repair-screen .card { padding: 12px; }
+  .repair-screen .damage-visual { height: clamp(112.5px, calc((100dvh - 590px) * 1.5), 225px); margin: 8px 0; }
+  .repair-screen .damage-vehicle img { width: auto; height: clamp(97.5px, calc((100dvh - 605px) * 1.5), 189px); }
+  .repair-screen .damage-vehicle .icon { width: 120px; height: 120px; }
+  .repair-screen .vehicle-select { min-height: 46px; }
+  .repair-screen .vehicle-value { margin-top: 4px; }
+  .repair-screen .notice { padding: 10px 12px; font-size: 13px; }
+  .repair-screen .card + .notice { margin-top: 7px; }
+  .repair-screen .form-note { margin-top: 3px; }
+  .app:has(.repair-screen) .total-bar { padding-block: 6px; }
+  .app:has(.repair-screen) .total-bar-value { font-size: 19px; }
+}
+
+.transport-advice { margin-top: 10px; padding: 10px 12px; border: 1px solid #5b5f45; border-radius: 12px; background: var(--gold-soft); color: #f2d391; font-weight: 700; }
+
+.km-input { position: relative; min-width: 0; }
+.field .km-input input { padding-right: 38px; text-align: center; appearance: textfield; }
+.km-input input::-webkit-inner-spin-button { display: none; }
+.km-input span { position: absolute; top: 50%; right: 12px; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+
+/* Espaçamento e proporções dos cartões de atendimento externo. */
+.towing-screen .stack > .card { padding: 9px; }
+.towing-screen .stack > .card.rows { padding: 2px 9px; }
+.towing-screen .stack > .notice { margin-top: 12px; }
+
+.towing-screen .row { min-height: 48px; }
+.towing-screen .transport-advice { margin-top: 6px; padding: 7px 10px; }
+.towing-screen .form-note { margin-top: 3px; }
+.towing-screen .card + .card { margin-top: 7px; }
+
+.towing-screen #onsite-fields { margin-top: 10px; }
+
+
+
+.towing-screen .tow-notice { margin-top: 10px; }
+
+/* Registros do pátio */
+.patio-help { margin-top: 6px; color: var(--muted); font-size: 13px; }
+#patio-form { margin-top: 12px; }
+.patio-submit { width: 100%; margin-top: 12px; }
+.patio-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 16px; }
+.patio-head .button { min-height: 40px; padding-inline: 12px; }
+.patio-list { display: grid; gap: 10px; margin-top: 10px; }
+.patio-empty { padding: 16px 0; color: var(--muted); }
+.patio-item > div:first-child { display: grid; gap: 3px; }
+.patio-item span, .patio-item small { color: var(--muted); }
+.patio-item-footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; }
+.patio-item-footer .button { min-height: 40px; }
+.patio-timer { color: var(--gold); font-variant-numeric: tabular-nums; }
+.patio-ready { color: #b9dba4; }
+.patio-list + .notice { margin-top: 12px; }
+
+.patio-sale { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; padding: 7px 10px; border-radius: 9px; font-size: 13px; }
+.patio-sale-blocked { background: #4a2928; color: #ffb5a9; }
+.patio-sale-allowed { background: #293e2d; color: #b9e4b0; }
+
+.patio-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.patio-tabs button { font-size: 13px; }
+
+.illegal-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+.illegal-list .tile { min-height: 115px; }
+
+.days { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.days span { flex-direction: column; text-align: center; line-height: 1.3; padding: 6px 3px; }
+
+.weapon-modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.weapon-modes label { position: relative; cursor: pointer; }
+.weapon-modes input { position: absolute; opacity: 0; }
+.weapon-modes span { display: grid; place-items: center; min-height: 46px; border: 1px solid var(--field-border); border-radius: 12px; background: var(--bg); font-weight: 700; }
+.weapon-modes input:checked + span { border-color: var(--gold); background: var(--gold-soft); color: #f2d391; }
+.weapon-modes input:focus-visible + span { outline: 2px solid #e6bd69; outline-offset: 2px; }
+.weapon-list { margin-top: 12px; }
+.weapon-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 64px; }
+.weapon-item + .weapon-item { border-top: 1px solid var(--border); }
+.weapon-row small { display: block; color: var(--muted); }
+.weapon-stepper { display: grid; grid-template-columns: 40px 42px 40px; gap: 3px; }
+.weapon-stepper button, .weapon-stepper input { min-width: 0; height: 44px; border: 1px solid var(--field-border); border-radius: 10px; background: var(--bg); color: var(--text); text-align: center; }
+.weapon-stepper button { display: grid; place-items: center; background: var(--raised); }
+.weapon-stepper input { appearance: textfield; }
+.weapon-stepper input::-webkit-inner-spin-button { display: none; }
+
+.weapon-negotiation { padding: 3px 0 12px; }
+.weapon-negotiation label { display: flex; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 13px; }
+.weapon-negotiation label strong { color: var(--gold); }
+.weapon-negotiation input[type=range] { width: 100%; min-height: 30px; margin: 0; accent-color: var(--gold); }
+.weapon-negotiation small { display: block; margin-top: 4px; color: var(--muted); }
+
+.weapon-negotiation input[type=range][data-level='low'] { accent-color: #8dcf89; }
+.weapon-negotiation input[type=range][data-level='medium'] { accent-color: #e4bf58; }
+.weapon-negotiation input[type=range][data-level='high'] { accent-color: #ee8277; }

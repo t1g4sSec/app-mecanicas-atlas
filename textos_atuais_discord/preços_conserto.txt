@@ -1,0 +1,93 @@
+🔧 Tabela de Consertos — Mecânica Atlas RP
+
+📋 Regras de cobrança:
+
+- 💰 Conserto máximo: 6% do valor do veículo, limitado a $30.000.
+- 🔧 Mão de obra fixa: $2.000, cobrada separadamente.
+- ⚠️ Os valores abaixo são limites máximos, não preços obrigatórios.
+- 🤝 Avalie os danos e cobre com bom senso!
+
+🚗 Carros e Utilitários
+
+Veículo| Valor do veículo| Conserto máximo
+Chevette Inicial| $5.000| $300
+Zé do Caixão 150KG| $20.000| $1.200
+Jeep 200k| $30.000| $1.800
+Fusca| $75.000| $4.500
+Buggy| $150.000| $9.000
+UNO| $200.000| $12.000
+UNO com Escada| $250.000| $15.000
+Civic| $400.000| $24.000
+Lord 400KG| $450.000| $27.000
+Rupture Preta 600KG| $450.000| $27.000
+Rupture Pink 600KG| $450.000| $27.000
+Rupture Green 600KG| $450.000| $27.000
+G63 300K Cian| $500.000| $30.000
+G63 300K Laranja| $500.000| $30.000
+G63 Black 300KG| $500.000| $30.000
+G63 Silver 300KG| $500.000| $30.000
+Mustang Preto| $1.500.000| $30.000
+Mustang Azul| $1.500.000| $30.000
+Mustang Laranja| $1.500.000| $30.000
+Mustang Vermelho| $1.500.000| $30.000
+Skyline| $7.000.000| $30.000
+Skyline Roxo| $7.000.000| $30.000
+Eclipse| $7.000.000| $30.000
+Saveiro*| $99.999.999| $30.000
+
+🚛 Caminhões e Veículos de Carga
+
+Veículo| Valor do veículo| Conserto máximo
+Kombi 400KG| $230.000| $13.800
+Caminhão Chassi 250KG| $250.000| $15.000
+Caminhão Caçamba 500KG| $500.000| $30.000
+Caminhão Baú Frigorífico 1000KG| $1.300.000| $30.000
+Caminhão Tanque 1500KG| $1.950.000| $30.000
+
+🚁 Aeronaves
+
+Veículo| Valor do veículo| Conserto máximo
+Helicóptero| $3.000.000| $30.000
+
+---
+
+⚠️ Observações
+
+- Os valores da tabela não incluem a mão de obra de $2.000.
+- O total máximo de um atendimento, incluindo mão de obra, é de $32.000.
+- Para veículos abaixo de $500.000, respeite o limite de 6%.
+- Saveiro: valor exibido na loja do jogo, sujeito a confirmação.
+- Em reparos pequenos, cobre proporcionalmente ao dano, nunca o máximo sem necessidade.
+
+🔧 O limite existe para proteger o cliente, não para incentivar cobranças altas!
+
+🛒 Venda de Itens — Mecânica Atlas RP
+
+Os itens da loja poderão ser revendidos pelos mecânicos, respeitando os preços estabelecidos.
+
+💰 Tabela de Preços
+
+Item| Preço de venda
+🔧 Ferramenta| $500
+⛽ Galão de gasolina| $10.000
+🪠 Mangueira| $10.000
+🗺️ Mapa| $200
+📻 Rádio| $700
+🍔 Hambúrguer| $250
+🥛 Leite de vaca| $250
+
+🚫 Itens proibidos
+
+- ⚡ Taser — VENDA PROIBIDA
+- ⚡ Munição de Taser — VENDA PROIBIDA
+
+📋 Regras
+
+- ✅ Respeite os preços da tabela.
+- ✅ Atenda todos os clientes com educação.
+- ❌ Não cobre acima dos valores definidos.
+- ❌ Nunca venda, empreste ou repasse tasers e suas munições.
+
+⚠️ O desvio de tasers ou munições resulta em expulsão da Mecânica, conforme nosso regulamento.
+
+

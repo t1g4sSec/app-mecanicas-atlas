@@ -1,1 +1,1 @@
-{"name":"atlas-rp-central","version":"1.0.0","private":true,"type":"module","scripts":{"dev":"node scripts/server.js","build":"node scripts/build.js","preview":"node scripts/server.js dist","test":"node --test"}}
+{"name":"atlas-rp-central","version":"1.1.0","private":true,"type":"module","scripts":{"dev":"node scripts/server.js","build":"node scripts/build.js","preview":"node scripts/server.js dist","test":"node --test"}}

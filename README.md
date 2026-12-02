@@ -12,8 +12,8 @@ No GitHub, configure Pages para usar **GitHub Actions** e envie a branch `main`.
 
 ## Manutenção
 
-Edite `src/data.js` para atualizar tarifas, percentuais e armas. Os textos e interfaces estão em `src/main.js`. O catálogo de veículos e as taxas de retirada do pátio ainda não foram fornecidos; não há cálculo de diária nem tabela fictícia. Customizações e mercadorias restritas continuam em criação. Empréstimos usam juros fixos de 20% e pagamento único, conforme os textos disponíveis.
+Edite `src/data.js` para atualizar tarifas, percentuais e armas. Os textos e interfaces estão em `src/main.js`. As taxas de retirada do pátio ainda não foram fornecidas; não há cálculo de diária nem tabela fictícia. Customizações e mercadorias restritas continuam em criação. Empréstimos usam pagamento único e juros de 20%, 27% ou 35% para prazos de 7, 15 ou 21 dias.
 
-No conserto, o teto inicial de $ 30.000 foi aplicado ao valor total, incluindo a mão de obra; os 6% limitam o reparo. Policiais e bombeiros são isentos de cobrança nos serviços indicados; doações são voluntárias. O limite de empréstimo por jogador depende de conferência manual dos demais empréstimos.
+No conserto, o reparo é limitado a 6% do valor do veículo e a $ 30.000, com $ 2.000 de mão de obra à parte. O controle de dano sugere uma proporção desse limite. Barcos usam valor de referência de $ 3.000.000. Policiais e bombeiros são isentos de cobrança nos serviços indicados; doações são voluntárias. O limite de empréstimo por jogador depende de conferência manual dos demais empréstimos.
 
 O service worker mantém arquivos estáticos disponíveis offline depois de acessados e prioriza a rede para receber atualizações. Após mudar o código, altere o nome de `CACHE` em `public/sw.js` para descartar caches antigos. A instalação depende do suporte do navegador e de HTTPS ou localhost. As fontes DM Sans e Space Grotesk ficam em `public/fonts` (licença SIL OFL incluída) e também funcionam offline. Os ícones Lucide usados na interface ficam em `src/icons.js`; em `src/data.js`, o campo `icon` de cada módulo usa um desses nomes. O app usa `public/logo.webp`; `public/logo.png` é o original em alta resolução.
