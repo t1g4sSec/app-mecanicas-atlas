@@ -25,14 +25,21 @@ test('tela de login, cadastro e saída', async t => {
   const page = await browser.newPage();
   const users = [{id:'11111111-1111-1111-1111-111111111111', username:'dono',role:'owner',active:1}];
   const applications = [];
+  let signedIn = users[0];
+  let pendingReset = null;
   await page.route('https://atlas-rp-api.atlas-mecanica-rp.workers.dev/**', async route => {
     const request = route.request();
     const path = new URL(request.url()).pathname;
     let data = {};
-    if (path === '/login') data = {token:'a'.repeat(64),user:users[0]};
-    if (path === '/me') data = {user:users[0]};
+    if (path === '/login') data = {token:'a'.repeat(64),user:signedIn};
+    if (path === '/me') data = {user:signedIn};
     if (path === '/users' && request.method() === 'GET') data = {users};
     if (path === '/users' && request.method() === 'POST') { const input = request.postDataJSON(); users.push({id:'22222222-2222-2222-2222-222222222222', ...input, active:1}); data = {user:users.at(-1)}; }
+    if (path === '/users/invite' && request.method() === 'POST') { const input = request.postDataJSON(); users.push({id:'22222222-2222-2222-2222-222222222222', ...input, active:0, pending:1}); data = {user:users.at(-1), token:'b'.repeat(64)}; }
+    if (path === '/password-link/use' && request.method() === 'POST') data = {ok:true};
+    if (path === '/password-resets' && request.method() === 'GET') data = {requests:[]};
+    if (path === '/password-resets/mine' && request.method() === 'GET') data = {request:pendingReset};
+    if (path.match(/^\/password-resets\/[^/]+\/response$/)) { pendingReset = null; data = {ok:true}; }
     if (path === '/candidates' && request.method() === 'POST') { applications.push({...request.postDataJSON(),status:'pending',created_at:Date.now()}); data = {ok:true}; }
     if (path === '/candidates' && request.method() === 'GET') data = {candidates:applications};
     if (path.match(/^\/candidates\/[^/]+\/review$/)) { applications[0].status = request.postDataJSON().status; applications[0].reviewer = 'dono'; data = {ok:true}; }
@@ -70,12 +77,28 @@ test('tela de login, cadastro e saída', async t => {
   await page.locator('.candidates-dialog').getByRole('button',{name:'Fechar'}).click();
   await page.getByRole('button',{name:'Minha conta'}).click();
   await page.locator('#create-user [name=username]').fill('digao');
-  await page.locator('#create-user [name=password]').fill('senha-gerente-teste');
   await page.locator('#create-user [name=role]').selectOption('manager');
-  await page.getByRole('button',{name:'Cadastrar'}).click();
-  await page.getByText('Usuário cadastrado.').waitFor();
+  await page.getByRole('button',{name:'Criar convite'}).click();
+  await page.getByText('Link de convite criado.',{exact:false}).waitFor();
+  const invitationUrl = await page.getByLabel('Link de convite').inputValue();
+  assert.match(invitationUrl, /#\/definir-senha\?token=b{64}$/);
   assert.equal(users.at(-1).username, 'digao');
   assert.equal(users.at(-1).role, 'manager');
   await page.getByRole('button',{name:'Sair',exact:true}).click();
   await page.getByRole('button',{name:'Entrar'}).waitFor();
+  await page.goto(invitationUrl);
+  await page.locator('#password-link-form [name=password]').fill('senha-gerente-teste');
+  await page.locator('#password-link-form [name=confirm]').fill('senha-gerente-teste');
+  await page.getByRole('button',{name:'Salvar senha'}).click();
+  await page.getByText('Senha definida.',{exact:false}).waitFor();
+  await page.getByRole('button',{name:'Ir para login'}).click();
+  await page.getByRole('button',{name:'Entrar'}).waitFor();
+  signedIn = {id:'44444444-4444-4444-8444-444444444444', username:'mec',role:'mechanic',active:1};
+  pendingReset = {id:'55555555-5555-4555-8555-555555555555',status:'waiting',created_at:Date.now(),available_at:Date.now()+600000};
+  await page.locator('[name=username]').fill('mec');
+  await page.locator('[name=password]').fill('senha-segura-de-teste');
+  await page.getByRole('button',{name:'Entrar'}).click();
+  await page.getByRole('heading',{name:'Recuperação de acesso'}).waitFor();
+  await page.getByRole('button',{name:'Não solicitei'}).click();
+  assert.equal(pendingReset,null);
 });

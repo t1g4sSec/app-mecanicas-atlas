@@ -4,6 +4,8 @@ Central de utilitários para o RP da Mecânica. O acesso usa contas no backend; 
 
 A tela de entrada permite enviar candidaturas sem conta. Dono e gerentes podem consultar e aprovar ou recusar os pedidos em **Mais → Candidatos**. Aprovação não cria conta automaticamente; a gerência precisa cadastrar o usuário separadamente.
 
+Em **Minha conta → Usuários**, a gerência cria convites de uso único para a própria pessoa definir sua senha. Para recuperar o acesso, a gerência registra o pedido e aguarda dez minutos ou confirmação da pessoa antes de gerar o link; a pessoa pode recusar e invalidá-lo antes do uso. Os links expiram em 24 horas. Os avisos aparecem no login e enquanto o app está aberto; não há notificação push com o app fechado. O dono pode alterar a própria senha conectado, mas recuperar seu acesso sem sessão exige intervenção administrativa no D1.
+
 ## Desenvolvimento
 
 Requer Node.js 22 e Google Chrome. Execute `npm ci`, `npm run dev`, `npm test` e `npm run build`. Os testes incluem um teste de navegador com a API simulada; para usar outro caminho do Chrome, defina `CHROME_PATH`. Para testar a versão compilada, use `npm run preview`. O aplicativo usa rotas com `#`, compatíveis com links diretos no GitHub Pages.

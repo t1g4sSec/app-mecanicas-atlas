@@ -57,31 +57,75 @@ function login() {
 
 async function accounts(dialog) {
   const contents = dialog.querySelector('.account-content');
-  contents.innerHTML = `<h2>Usuários</h2><p>Cadastre uma pessoa por vez. A senha precisa ter pelo menos 12 caracteres.</p><form id="create-user"><label>Usuário<input name="username" required pattern="[a-z0-9._-]{3,32}" autocomplete="off"></label><label>Senha inicial<input name="password" type="password" minlength="12" maxlength="256" required autocomplete="new-password"></label><label>Perfil<select name="role"><option value="mechanic">Mecânico</option>${user.role === 'owner' ? '<option value="manager">Gerente</option>' : ''}</select></label><button class="button" type="submit">Cadastrar</button></form><p class="auth-message" role="status"></p><div class="account-list"></div>`;
+  contents.innerHTML = `<h2>Usuários</h2><p>Crie o convite e envie o link para a pessoa definir a própria senha.</p><form id="create-user"><label>Usuário<input name="username" required pattern="[a-z0-9._-]{3,32}" autocomplete="off"></label><label>Perfil<select name="role"><option value="mechanic">Mecânico</option>${user.role === 'owner' ? '<option value="manager">Gerente</option>' : ''}</select></label><button class="button" type="submit">Criar convite</button></form><p class="auth-message" role="status"></p><div class="generated-link"></div><div class="account-list"></div><h3>Recuperações de acesso</h3><div class="reset-list"></div>`;
   const message = contents.querySelector('.auth-message');
   const list = contents.querySelector('.account-list');
+  function showLink(raw, type) {
+    const url = new URL(location.href); url.hash = `/definir-senha?token=${raw}`;
+    const output = contents.querySelector('.generated-link'); output.replaceChildren();
+    const label = document.createElement('label'); label.textContent = `Link de ${type} (uso único, válido por 24 horas)`;
+    const input = document.createElement('input'); input.value = url.href; input.readOnly = true; input.setAttribute('aria-label',`Link de ${type}`);
+    const copy = document.createElement('button'); copy.type = 'button'; copy.className = 'button secondary'; copy.textContent = 'Copiar link';
+    copy.onclick = async () => { try { await navigator.clipboard.writeText(input.value); message.textContent = 'Link copiado.'; } catch { input.focus(); input.select(); message.textContent = 'Selecione e copie o link.'; } };
+    label.append(input); output.append(label,copy);
+    message.textContent = `Link de ${type} criado. Copie e envie à pessoa.`;
+  }
+  async function refreshResets() {
+    const container = contents.querySelector('.reset-list'); container.replaceChildren();
+    const {requests} = await api('/password-resets');
+    if (!requests.length) { container.textContent = 'Nenhuma recuperação em andamento.'; return; }
+    for (const item of requests) {
+      const row = document.createElement('div'); row.className = 'account-row';
+      const detail = document.createElement('span');
+      const closed = ['canceled','completed'].includes(item.status);
+      const ready = !closed && (item.status !== 'waiting' || Date.now() >= item.available_at);
+      const minutes = Math.max(1, Math.ceil((item.available_at - Date.now()) / 60000));
+      const state = item.status === 'canceled' ? 'Recusada ou cancelada' : item.status === 'completed' ? 'Senha alterada' : ready ? 'Link disponível' : `Aguarde ${minutes} min`;
+      detail.textContent = `${item.username} · ${state}`; row.append(detail);
+      if (ready) {
+        const button = document.createElement('button'); button.type = 'button'; button.className = 'button secondary'; button.textContent = 'Gerar link';
+        button.onclick = async () => { button.disabled = true; try { const result = await api(`/password-resets/${item.id}/link`,{method:'POST'}); showLink(result.token,'recuperação'); await refreshResets(); } catch (error) { message.textContent = error.message; button.disabled = false; } };
+        row.append(button);
+      }
+      container.append(row);
+    }
+  }
   async function refresh() {
     list.replaceChildren();
     const result = await api('/users');
     for (const item of result.users) {
       const row = document.createElement('div'); row.className = 'account-row';
       const label = document.createElement('span');
-      label.textContent = `${item.username} · ${{owner:'Dono', manager:'Gerente', mechanic:'Mecânico'}[item.role]}${item.active ? '' : ' · Desativado'}`;
+      label.textContent = `${item.username} · ${{owner:'Dono', manager:'Gerente', mechanic:'Mecânico'}[item.role]}${item.pending ? ' · Convite pendente' : item.active ? '' : ' · Desativado'}`;
       row.append(label);
-      if (item.active && item.role !== 'owner' && (user.role === 'owner' || item.role === 'mechanic')) {
-        const disable = document.createElement('button'); disable.type = 'button'; disable.className = 'button secondary'; disable.textContent = 'Desativar';
-        disable.onclick = async () => { if (!confirm(`Desativar ${item.username}?`)) return; try { await api(`/users/${item.id}/disable`,{method:'POST'}); await refresh(); } catch (error) { message.textContent = error.message; } };
-        row.append(disable);
+      if (item.active && ((item.role !== 'owner' && (user.role === 'owner' || item.role === 'mechanic')) || (item.role === 'owner' && item.id === user.id))) {
+        const reset = document.createElement('button'); reset.type = 'button'; reset.className = 'button secondary'; reset.textContent = 'Recuperar senha';
+        reset.onclick = async () => { if (!confirm(`Iniciar recuperação de ${item.username}? O link ficará disponível em 10 minutos ou após confirmação da pessoa.`)) return; try { await api(`/users/${item.id}/reset-request`,{method:'POST'}); message.textContent = 'Solicitação registrada. Aguarde 10 minutos ou a confirmação da pessoa.'; await refreshResets(); } catch (error) { message.textContent = error.message; } };
+        const actions = document.createElement('div'); actions.className = 'account-actions'; actions.append(reset);
+        if (item.role !== 'owner') {
+          const disable = document.createElement('button'); disable.type = 'button'; disable.className = 'button secondary'; disable.textContent = 'Desativar';
+          disable.onclick = async () => { if (!confirm(`Desativar ${item.username}?`)) return; try { await api(`/users/${item.id}/disable`,{method:'POST'}); await refresh(); } catch (error) { message.textContent = error.message; } };
+          actions.append(disable);
+        }
+        row.append(actions);
+      } else if (item.pending && (user.role === 'owner' || item.role === 'mechanic')) {
+        const invite = document.createElement('button'); invite.type = 'button'; invite.className = 'button secondary'; invite.textContent = 'Novo convite';
+        invite.onclick = async () => { try { const result = await api(`/users/${item.id}/invite`,{method:'POST'}); showLink(result.token,'convite'); } catch (error) { message.textContent = error.message; } };
+        row.append(invite);
       }
       list.append(row);
     }
   }
   contents.querySelector('form').onsubmit = async event => {
     event.preventDefault(); const form = event.currentTarget; const button = form.querySelector('button'); button.disabled = true; message.textContent = '';
-    try { await api('/users',{method:'POST',data:{username:form.username.value.trim(),password:form.password.value,role:form.role.value}}); form.reset(); message.textContent = 'Usuário cadastrado.'; await refresh(); }
+    try {
+      const result = await api('/users/invite',{method:'POST',data:{username:form.username.value.trim(),role:form.role.value}});
+      showLink(result.token,'convite'); form.reset(); await refresh();
+    }
     catch (error) { message.textContent = error.message; } finally { button.disabled = false; }
   };
-  try { await refresh(); } catch (error) { message.textContent = error.message; }
+  try { await Promise.all([refresh(),refreshResets()]); } catch (error) { message.textContent = error.message; }
+  const timer = setInterval(() => { if (!dialog.open || !contents.isConnected) { clearInterval(timer); return; } refreshResets().catch(() => {}); }, 30000);
 }
 
 async function candidates(dialog) {
@@ -119,7 +163,71 @@ async function candidates(dialog) {
   } catch (error) { message.textContent = error instanceof TypeError ? 'Não foi possível conectar. Tente novamente.' : error.message; }
 }
 
+async function usePasswordLink(raw) {
+  app.innerHTML = `<main class="auth-page"><section class="auth-card"><h1>Definir senha</h1><p>Escolha uma senha com pelo menos 12 caracteres.</p><form id="password-link-form"><label>Senha<input name="password" type="password" minlength="12" maxlength="256" autocomplete="new-password" required></label><label>Confirmar senha<input name="confirm" type="password" minlength="12" maxlength="256" autocomplete="new-password" required></label><p class="auth-message" role="status"></p><button class="button" type="submit">Salvar senha</button></form></section></main>`;
+  await new Promise(resolve => {
+    const form = app.querySelector('form');
+    form.onsubmit = async event => {
+      event.preventDefault(); const message = form.querySelector('.auth-message');
+      if (form.elements.password.value !== form.elements.confirm.value) { message.textContent = 'As senhas não coincidem.'; return; }
+      const button = form.querySelector('button'); button.disabled = true; message.textContent = 'Salvando…';
+      try {
+        await api('/password-link/use',{method:'POST',data:{token:raw,password:form.elements.password.value}});
+        form.replaceChildren();
+        const done = document.createElement('p'); done.setAttribute('role','status'); done.textContent = 'Senha definida. Entre com seu usuário e sua nova senha.'; form.append(done);
+        const back = document.createElement('button'); back.type = 'button'; back.className = 'button secondary'; back.textContent = 'Ir para login'; back.onclick = resolve; form.append(back);
+      } catch (error) { message.textContent = error instanceof TypeError ? 'Não foi possível conectar. Tente novamente.' : error.message; button.disabled = false; }
+    };
+  });
+}
+
+function watchPasswordResets() {
+  let lastShown = null, current = null, checking = false;
+  const openButton = document.querySelector('[data-show-security]');
+  const dialog = document.createElement('dialog'); dialog.className = 'sheet account-dialog security-dialog';
+  dialog.innerHTML = `<div class="sheet-body"><div class="sheet-head"><h2>Recuperação de acesso</h2></div><p class="security-description"></p><p class="auth-message" role="status"></p><div class="candidate-actions"><button type="button" class="button" data-decision="confirm">Confirmar solicitação</button><button type="button" class="button secondary" data-decision="reject">Não solicitei</button><button type="button" class="button secondary" data-close-security>Ver depois</button></div></div>`;
+  document.body.append(dialog);
+  dialog.querySelector('[data-close-security]').onclick = () => dialog.close();
+  dialog.querySelectorAll('[data-decision]').forEach(button => button.onclick = async () => {
+    if (!current) return;
+    const message = dialog.querySelector('.auth-message'); button.disabled = true;
+    try {
+      await api(`/password-resets/${current.id}/response`,{method:'POST',data:{decision:button.dataset.decision}});
+      message.textContent = button.dataset.decision === 'reject' ? 'Solicitação cancelada.' : 'Solicitação confirmada.';
+      dialog.close(); current = null; openButton.hidden = true;
+    } catch (error) { message.textContent = error.message; }
+    finally { button.disabled = false; }
+  });
+  openButton.onclick = () => { document.querySelector('.account-dialog:not(.security-dialog):not(.candidates-dialog)')?.close(); if (current && !dialog.open) dialog.showModal(); };
+  async function check() {
+    if (checking) return;
+    checking = true;
+    try {
+      const result = await api('/password-resets/mine'); current = result.request;
+      openButton.hidden = !current;
+      if (!current) { lastShown = null; return; }
+      const description = dialog.querySelector('.security-description');
+      description.textContent = current.status === 'issued'
+        ? 'A gerência liberou um link para recuperar seu acesso. Se você não pediu, recuse agora para invalidá-lo antes do uso.'
+        : 'A gerência iniciou a recuperação da sua senha. Se você não pediu, recuse agora. Se confirmar, o link será liberado; sem resposta, será liberado após 10 minutos.';
+      dialog.querySelector('[data-decision=confirm]').hidden = current.status !== 'waiting';
+      if (current.id === lastShown) return;
+      lastShown = current.id;
+      if (!dialog.open) dialog.showModal();
+      if (typeof Notification !== 'undefined' && Notification.permission === 'granted' && 'serviceWorker' in navigator) navigator.serviceWorker.ready.then(registration => registration.showNotification('Recuperação de acesso', {body:'Abra o app para confirmar ou recusar a solicitação.',tag:`password-reset-${current.id}`})).catch(() => {});
+    } catch {} finally { checking = false; }
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+  setInterval(check, 30000);
+  check();
+}
+
 async function start() {
+  if (location.hash.startsWith('#/definir-senha?')) {
+    const raw = new URLSearchParams(location.hash.split('?')[1]).get('token');
+    history.replaceState(null, '', location.pathname + location.search);
+    if (raw && /^[a-f0-9]{64}$/.test(raw)) { await usePasswordLink(raw); token = null; sessionStorage.removeItem(TOKEN_KEY); }
+  }
   if (token) {
     try { user = (await api('/me')).user; }
     catch { token = null; sessionStorage.removeItem(TOKEN_KEY); }
@@ -130,7 +238,7 @@ async function start() {
   showCandidateLinks();
   new MutationObserver(showCandidateLinks).observe(app,{childList:true});
   const dialog = document.createElement('dialog'); dialog.className = 'sheet account-dialog';
-  dialog.innerHTML = `<div class="sheet-body"><div class="sheet-head"><h2>Minha conta</h2><button type="button" class="icon-button" aria-label="Fechar">×</button></div><p class="account-identity"></p><div class="account-content"></div><button type="button" class="button secondary sign-out">Sair</button></div>`;
+  dialog.innerHTML = `<div class="sheet-body"><div class="sheet-head"><h2>Minha conta</h2><button type="button" class="icon-button" aria-label="Fechar">×</button></div><p class="account-identity"></p><button type="button" class="button secondary" data-show-security hidden>Ver alerta de recuperação</button><div class="account-content"></div><button type="button" class="button secondary sign-out">Sair</button></div>`;
   document.body.append(dialog);
   dialog.querySelector('.account-identity').textContent = `Conectado como ${user.username}`;
   dialog.querySelector('.icon-button').onclick = () => dialog.close();
@@ -151,5 +259,7 @@ async function start() {
     if (['owner','manager'].includes(user.role)) accounts(dialog); else dialog.querySelector('.account-content').replaceChildren();
     dialog.showModal();
   });
+  watchPasswordResets();
 }
+window.addEventListener('hashchange', () => { if (location.hash.startsWith('#/definir-senha?')) location.reload(); });
 start();

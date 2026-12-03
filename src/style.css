@@ -1114,3 +1114,7 @@ select {
 .account-content h2 { margin-top: 16px; }
 .account-list { margin: 20px 0; }
 .account-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #3b4542; }
+.account-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.generated-link { display: grid; gap: 8px; margin: 8px 0; }
+.generated-link label { display: grid; gap: 6px; overflow-wrap: anywhere; }
+.generated-link input { width: 100%; min-width: 0; }
