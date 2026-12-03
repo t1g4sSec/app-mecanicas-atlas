@@ -1118,3 +1118,25 @@ select {
 .generated-link { display: grid; gap: 8px; margin: 8px 0; }
 .generated-link label { display: grid; gap: 6px; overflow-wrap: anywhere; }
 .generated-link input { width: 100%; min-width: 0; }
+
+.candidate-page:not([hidden]) { display: grid; gap: 14px; }
+.candidate-page h2 { margin: 4px 0; }
+.candidate-progress { margin: 18px 0; }
+.candidate-progress div { display: flex; justify-content: space-between; gap: 12px; font-size: .9rem; }
+.candidate-progress progress { width: 100%; height: 10px; accent-color: #e9bd69; }
+.candidate-navigation { display: flex; gap: 10px; }
+.candidate-navigation .button { flex: 1; }
+.candidate-navigation [hidden] { display: none; }
+.candidate-days { border: 0; padding: 0; margin: 0; }
+.candidate-days legend { margin-bottom: 8px; }
+.candidate-days div { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.candidate-form .candidate-days label { display: flex; align-items: center; gap: 6px; }
+.candidate-days input { width: auto; }
+
+.candidate-score-summary { font-weight: 700; color: #eacb87; }
+.candidate-score { font-weight: 700; color: #eacb87; }
+
+.candidate-manual-score { display: grid; gap: 6px; margin: 0 0 16px; }
+.candidate-save-scores { margin-bottom: 12px; }
+
+.candidate-recommendation { font-weight: 700; }

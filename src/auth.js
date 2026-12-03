@@ -16,6 +16,45 @@ async function api(path, options = {}) {
   return data;
 }
 
+
+const candidateQuestions = [
+  ['personality', 'Como você descreveria a personalidade do seu personagem?'],
+  ['schedule', 'Quais dias e horários você costuma jogar?'],
+  ['helicopter', 'Sabe pilotar helicóptero? Caso não saiba, faremos um treinamento.', ['Sim', 'Não']],
+  ['teamwork', 'Trabalha bem em equipe?', ['Sim', 'Não, prefiro agir solo', 'Parcialmente']],
+  ['orders', 'Você aceita ordens cegamente?', ['Sim, prefiro não questionar', 'Quando identifico algo errado, prefiro argumentar', 'Não aceito ordens']],
+  ['disagreement', 'Caso discorde de uma decisão da gerência ou de uma ordem que considere errada, como você agiria?', ['Argumento explicando o motivo de discordar', 'Aceito, pois não vale a pena discutir', 'Bato de frente']],
+  ['colleague', 'Caso algum colega seu faça algo de errado que prejudique a mecânica no geral, você:', ['Acoberto, cada um com seus problemas', 'Dou um prazo para ele falar com a gerência; caso contrário, eu falo', 'Falo com a gerência direto', 'Honestamente não sei, avalio individualmente']],
+  ['help', 'Em relação a pedir ajuda:', ['Peço sempre que necessário', 'Consigo pedir ajuda, mas evito', 'Não consigo pedir ajuda']],
+  ['injustice', 'Caso aconteça alguma injustiça com algum mecânico, você prefere:', ['Ficar neutro', 'Apoiar o mecânico independentemente do caso', 'Apoiar o mecânico, caso julgue que ele está certo']],
+  ['roleplay', 'Você entende que a mecânica é parada, tranquila e o maior foco é o RP?', ['Sim', 'Não']],
+  ['pay', 'Você entende que a liderança sempre irá buscar formas de remunerar (extras) e recompensar seus serviços, mas pode acontecer de sua única remuneração ser o salário + mão de obra ganha?', ['Sim, compreendo', 'Não acho justo']],
+  ['conflict', 'Caso você tenha algum desentendimento com a polícia, bombeiros, prefeitura ou facção, você prefere:', ['Apoio da liderança para intermediar a situação', 'Agir por conta', 'Tocar o terror no Discord']],
+  ['customer', 'Caso um cliente te trate mal, como você agiria?'],
+  ['civilian', 'Caso você visse um civil com fome ou a pé em um lugar remoto, e você tem alimentos e espaço no veículo, como agiria?'],
+  ['city_rules', 'Você declara ter lido as regras da cidade e estar ciente delas?', ['Sim', 'Não']],
+  ['mechanic_rules', 'Você se compromete a ler as regras da mecânica (terá acesso ao ingressar) e entende que elas não se sobrepõem às regras da cidade em caso de duplicidade?', ['Sim', 'Não']],
+  ['conduct', 'Você declara conformidade e aceitação de que, caso tenha algum desvio de conduta, uso indevido dos equipamentos internos e desrespeito e abuso com os civis, será demitido da mecânica, podendo recorrer em no máximo 5 dias via Discord?', ['Sim, declaro que aceito', 'Não, discordo']],
+];
+
+// Pontuação por alternativa, na mesma ordem apresentada em candidateQuestions.
+const candidateScores = {
+  helicopter: [2, 1], teamwork: [2, 0, 1], orders: [1, 2, 0],
+  disagreement: [2, 1, 0], colleague: [0, 2, 2, 1], help: [2, 1, 0],
+  injustice: [0, 1, 2], roleplay: [2, 0], pay: [2, 0], conflict: [2, 1, 0],
+  city_rules: [2, 0], mechanic_rules: [2, 0], conduct: [2, 0],
+};
+function scoreCandidateAnswer(key, answer, options) {
+  const index = options?.indexOf(answer) ?? -1;
+  return index >= 0 ? candidateScores[key]?.[index] : undefined;
+}
+
+function candidateQuestionFields(keys) {
+  return candidateQuestions.filter(([key]) => keys.includes(key)).map(([key, question, options]) => options
+    ? `<label>${question}<select name="${key}" required><option value="">Selecione uma opção</option>${options.map(option => `<option>${option}</option>`).join('')}</select>${key === 'city_rules' ? '<a href="https://discord.com/channels/1569171803346042993/1569180744612323399" target="_blank" rel="noopener noreferrer">Consultar regras da cidade no Discord</a>' : ''}</label>`
+    : `<label>${question}<textarea name="${key}" required maxlength="1000" rows="3"></textarea></label>`).join('');
+}
+
 function login() {
   return new Promise(resolve => {
     function showLogin() {
@@ -38,14 +77,51 @@ function login() {
     }
     function showApplication() {
       const id = crypto.randomUUID();
-      app.innerHTML = `<main class="auth-page"><section class="auth-card candidate-form"><h1>Candidate-se</h1><p>Conte um pouco sobre você para a gerência da mecânica.</p><form id="candidate-form"><label>Nome no jogo<input name="name" required minlength="2" maxlength="100" autocomplete="off"></label><label>ID ou passaporte<input name="passport" required maxlength="40" autocomplete="off"></label><label>Discord<input name="discord" required minlength="2" maxlength="100" autocomplete="off" placeholder="Seu usuário no Discord"></label><label>Apresentação<textarea name="introduction" required minlength="10" maxlength="1000" rows="4" placeholder="Conte por que quer entrar na mecânica"></textarea></label><p class="auth-message" role="status"></p><button class="button" type="submit">Enviar candidatura</button><button class="button secondary" id="candidate-back" type="button">Voltar ao login</button></form></section></main>`;
+      const days = ['Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado','Domingo'];
+      app.innerHTML = `<main class="auth-page"><section class="auth-card candidate-form"><h1>Candidate-se</h1><p>As perguntas identificam seu perfil e, individualmente, não são eliminatórias.</p><div class="candidate-progress"><div><span id="candidate-step"></span><span id="candidate-percent">0% concluído</span></div><progress id="candidate-progress" max="100" value="0" aria-label="Conclusão da candidatura"></progress></div><form id="candidate-form" novalidate><section class="candidate-page"><h2>Identificação</h2><label>Idade<input name="age" type="number" required min="1" max="120"></label><label>Nome in game<input name="name" required minlength="2" maxlength="100" autocomplete="off"></label><label>UUID no jogo (opcional)<input name="passport" maxlength="40" autocomplete="off"></label><label>Discord<input name="discord" required minlength="2" maxlength="100" autocomplete="off"></label></section><section class="candidate-page" hidden><h2>Seu personagem e disponibilidade</h2>${candidateQuestionFields(['personality'])}<fieldset class="candidate-days"><legend>Quais dias você costuma jogar?</legend><div>${days.map(day => `<label><input type="checkbox" name="days" value="${day}"> ${day}</label>`).join('')}</div></fieldset><label>Quais horários você costuma jogar?<input name="schedule" required maxlength="1000" autocomplete="off"></label>${candidateQuestionFields(['helicopter'])}</section><section class="candidate-page" hidden><h2>Equipe e decisões</h2>${candidateQuestionFields(['teamwork','orders','disagreement','colleague'])}</section><section class="candidate-page" hidden><h2>Convivência e expectativas</h2>${candidateQuestionFields(['help','injustice','roleplay','pay'])}</section><section class="candidate-page" hidden><h2>Situações no RP</h2>${candidateQuestionFields(['conflict','customer','civilian'])}</section><section class="candidate-page" hidden><h2>Declarações</h2>${candidateQuestionFields(['city_rules','mechanic_rules','conduct'])}</section><p class="auth-message" role="status"></p><div class="candidate-navigation"><button class="button secondary" id="candidate-previous" type="button">Anterior</button><button class="button" id="candidate-next" type="button">Próximo</button><button class="button" id="candidate-submit" type="submit" hidden>Enviar candidatura</button></div><button class="button secondary" id="candidate-back" type="button">Voltar ao login</button></form></section></main>`;
       app.querySelector('#candidate-back').onclick = showLogin;
       const form = app.querySelector('#candidate-form');
+      const pages = [...form.querySelectorAll('.candidate-page')];
+      const previous = form.querySelector('#candidate-previous');
+      const next = form.querySelector('#candidate-next');
+      const submit = form.querySelector('#candidate-submit');
+      const message = form.querySelector('.auth-message');
+      let pageIndex = 0;
+      const selectedDays = () => [...form.querySelectorAll('[name=days]:checked')].map(input => input.value);
+      function updateProgress() {
+        const fields = [...form.querySelectorAll('[required]')];
+        const complete = fields.filter(field => field.value.trim() && field.checkValidity()).length + (selectedDays().length ? 1 : 0);
+        const percent = Math.round(100 * complete / (fields.length + 1));
+        app.querySelector('#candidate-progress').value = percent;
+        app.querySelector('#candidate-percent').textContent = `${percent}% concluído`;
+      }
+      function showPage(index) {
+        pageIndex = index;
+        pages.forEach((page, i) => { page.hidden = i !== index; });
+        previous.hidden = index === 0; next.hidden = index === pages.length - 1; submit.hidden = index !== pages.length - 1;
+        app.querySelector('#candidate-step').textContent = `Página ${index + 1} de ${pages.length}`;
+        message.textContent = '';
+        window.scrollTo(0, 0);
+      }
+      function validPage(index) {
+        for (const field of pages[index].querySelectorAll('[required]')) {
+          if (!field.value.trim() || !field.checkValidity()) { field.reportValidity(); field.focus(); return false; }
+        }
+        if (index === 1 && !selectedDays().length) { message.textContent = 'Selecione pelo menos um dia em que costuma jogar.'; pages[index].querySelector('[name=days]').focus(); return false; }
+        return true;
+      }
+      previous.onclick = () => showPage(pageIndex - 1);
+      next.onclick = () => { if (validPage(pageIndex)) showPage(pageIndex + 1); };
+      form.addEventListener('input', updateProgress);
+      form.addEventListener('change', updateProgress);
+      showPage(0); updateProgress();
       form.onsubmit = async event => {
-        event.preventDefault(); const button = form.querySelector('[type=submit]'); const message = form.querySelector('.auth-message');
+        event.preventDefault();
+        for (let i = 0; i < pages.length; i++) { if (i !== pageIndex) { pages[i].hidden = false; const valid = validPage(i); pages[i].hidden = true; if (!valid) { showPage(i); validPage(i); return; } } else if (!validPage(i)) return; }
+        const button = submit;
         button.disabled = true; message.textContent = 'Enviando…';
         try {
-          await api('/candidates',{method:'POST',data:{id,name:form.elements.name.value,passport:form.elements.passport.value,discord:form.elements.discord.value,introduction:form.elements.introduction.value}});
+          await api('/candidates',{method:'POST',data:{id,name:form.elements.name.value,passport:form.elements.passport.value,discord:form.elements.discord.value,introduction:JSON.stringify({version:2,age:form.elements.age.value,answers:Object.fromEntries(candidateQuestions.map(([key]) => [key,key === 'schedule' ? `${selectedDays().join(', ')} · ${form.elements.schedule.value.trim()}` : form.elements[key].value.trim()]))})}});
           form.replaceChildren(); const text = document.createElement('p'); text.setAttribute('role','status'); text.textContent = 'Candidatura enviada! A gerência vai analisar suas informações.'; form.append(text);
           const back = document.createElement('button'); back.type = 'button'; back.className = 'button secondary'; back.textContent = 'Voltar ao login'; back.onclick = showLogin; form.append(back);
         } catch (error) { message.textContent = error instanceof TypeError ? 'Não foi possível conectar. Confira sua internet e tente novamente.' : error.message; button.disabled = false; }
@@ -139,10 +215,65 @@ async function candidates(dialog) {
     for (const candidate of result.candidates) {
       const card = document.createElement('article'); card.className = 'candidate-card';
       const title = document.createElement('h3'); title.textContent = candidate.name; card.append(title);
-      for (const value of [`ID/passaporte: ${candidate.passport}`, `Discord: ${candidate.discord}`, `Enviada em ${new Date(candidate.created_at).toLocaleString('pt-BR')}`]) {
+      for (const value of [`Identificação no jogo: ${candidate.passport || "Não informado"}`, `Discord: ${candidate.discord}`, `Enviada em ${new Date(candidate.created_at).toLocaleString('pt-BR')}`]) {
         const line = document.createElement('p'); line.textContent = value; card.append(line);
       }
-      const intro = document.createElement('p'); intro.className = 'candidate-text'; intro.textContent = candidate.introduction; card.append(intro);
+      let questionnaire;
+      try { questionnaire = JSON.parse(candidate.introduction); } catch { /* Candidaturas anteriores usam texto livre. */ }
+      if ([1, 2].includes(questionnaire?.version) && questionnaire.answers) {
+        const age = document.createElement('p'); age.textContent = `Idade: ${questionnaire.age}`; card.append(age);
+        const graded = candidateQuestions.filter(([key]) => candidateScores[key]);
+        const openKeys = ['personality','schedule','customer','civilian'];
+        const manual = questionnaire.manualScores || {};
+        const scored = graded.map(([key, , options]) => scoreCandidateAnswer(key, questionnaire.answers[key], options)).filter(value => value !== undefined);
+        const manualScored = openKeys.map(key => manual[key]).filter(value => [0,1,2].includes(value));
+        const allScored = scored.length === graded.length && manualScored.length === openKeys.length;
+        const points = [...scored, ...manualScored].reduce((total, value) => total + value, 0);
+        const summary = document.createElement('p'); summary.className = 'candidate-score-summary';
+        summary.textContent = allScored ? `Nota final: ${points} de ${(graded.length + openKeys.length) * 2} pontos` : `Avaliação incompleta: ${points} pontos · ${scored.length + manualScored.length} de ${graded.length + openKeys.length} respostas avaliadas`;
+        card.append(summary);
+        if (allScored) {
+          const recommendation = document.createElement('p'); recommendation.className = 'candidate-recommendation';
+          recommendation.textContent = `Pré-análise: ${points >= 26 ? 'Recomendado aprovação' : points >= 17 ? 'Recomendado aprovação com ressalvas' : 'Recomendado não aprovar'}`;
+          card.append(recommendation);
+          const ranges = document.createElement('p'); ranges.textContent = 'Faixas: 0–16 não aprovar · 17–25 aprovação com ressalvas · 26–34 aprovação. A decisão final cabe à gerência.'; card.append(ranges);
+        }
+        const explanation = document.createElement('p'); explanation.textContent = '0 = muito negativo · 1 = aceitável · 2 = ideal. Nenhuma resposta é eliminatória isoladamente.'; card.append(explanation);
+        const inputs = {};
+        for (const [key, question, options] of candidateQuestions) {
+          const detail = document.createElement('p'); detail.className = 'candidate-text';
+          const label = document.createElement('strong'); label.textContent = `${question} `;
+          detail.append(label, document.createTextNode(questionnaire.answers[key] || 'Não informado'));
+          if (candidateScores[key]) {
+            const score = scoreCandidateAnswer(key, questionnaire.answers[key], options);
+            const badge = document.createElement('span'); badge.className = 'candidate-score';
+            badge.textContent = score === undefined ? ' · Sem pontuação' : ` · ${score} ${score === 1 ? 'ponto' : 'pontos'}`;
+            detail.append(badge);
+          }
+          card.append(detail);
+          if (openKeys.includes(key)) {
+            const gradeLabel = document.createElement('label'); gradeLabel.className = 'candidate-manual-score';
+            gradeLabel.textContent = `Nota para: ${question}`;
+            const select = document.createElement('select');
+            for (const [value, text] of [['','Não avaliada'],['0','0 — Muito negativo'],['1','1 — Aceitável'],['2','2 — Ideal']]) {
+              const option = document.createElement('option'); option.value = value; option.textContent = text; select.append(option);
+            }
+            if ([0,1,2].includes(manual[key])) select.value = String(manual[key]);
+            gradeLabel.append(select); card.append(gradeLabel); inputs[key] = select;
+          }
+        }
+        const save = document.createElement('button'); save.type = 'button'; save.className = 'button secondary candidate-save-scores'; save.textContent = 'Salvar notas';
+        const scoreMessage = document.createElement('p'); scoreMessage.setAttribute('role', 'status');
+        save.onclick = async () => {
+          save.disabled = true; scoreMessage.textContent = 'Salvando notas…';
+          const scores = Object.fromEntries(Object.entries(inputs).filter(([, input]) => input.value !== '').map(([key, input]) => [key, Number(input.value)]));
+          try { await api(`/candidates/${candidate.id}/scores`, {method:'POST', data:{scores}}); await candidates(dialog); }
+          catch (error) { scoreMessage.textContent = error.message; save.disabled = false; }
+        };
+        card.append(save, scoreMessage);
+      } else {
+        const intro = document.createElement('p'); intro.className = 'candidate-text'; intro.textContent = candidate.introduction; card.append(intro);
+      }
       const status = document.createElement('p'); status.textContent = `Situação: ${{pending:'Pendente',approved:'Aprovada',rejected:'Recusada'}[candidate.status]}${candidate.reviewer ? ` · ${candidate.reviewer}` : ''}`; card.append(status);
       if (candidate.status === 'pending') {
         const actions = document.createElement('div'); actions.className = 'candidate-actions';

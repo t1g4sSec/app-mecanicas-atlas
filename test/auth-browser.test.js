@@ -42,6 +42,7 @@ test('tela de login, cadastro e saída', async t => {
     if (path.match(/^\/password-resets\/[^/]+\/response$/)) { pendingReset = null; data = {ok:true}; }
     if (path === '/candidates' && request.method() === 'POST') { applications.push({...request.postDataJSON(),status:'pending',created_at:Date.now()}); data = {ok:true}; }
     if (path === '/candidates' && request.method() === 'GET') data = {candidates:applications};
+    if (path.match(/^\/candidates\/[^/]+\/scores$/)) { const data = JSON.parse(applications[0].introduction); data.manualScores = request.postDataJSON().scores; applications[0].introduction = JSON.stringify(data); }
     if (path.match(/^\/candidates\/[^/]+\/review$/)) { applications[0].status = request.postDataJSON().status; applications[0].reviewer = 'dono'; data = {ok:true}; }
     await route.fulfill({status:200, contentType:'application/json', headers:{'access-control-allow-origin':'*'},body:JSON.stringify(data)});
   });
@@ -49,9 +50,24 @@ test('tela de login, cadastro e saída', async t => {
   await page.goto(`http://127.0.0.1:${server.address().port}`);
   await page.getByRole('button',{name:'Candidate-se'}).click();
   await page.locator('#candidate-form [name=name]').fill('Pessoa Teste');
-  await page.locator('#candidate-form [name=passport]').fill('1234');
+  await page.locator('#candidate-form [name=age]').fill('25');
   await page.locator('#candidate-form [name=discord]').fill('pessoa.teste');
-  await page.locator('#candidate-form [name=introduction]').fill('Quero fazer parte da equipe.');
+  await page.getByRole('button',{name:'Próximo'}).click();
+  await page.locator('[name=personality]').fill('Personalidade tranquila.');
+  await page.getByLabel('Segunda-feira').check();
+  await page.locator('[name=schedule]').fill('À noite');
+  await page.locator('[name=helicopter]').selectOption({index:1});
+  await page.getByRole('button',{name:'Próximo'}).click();
+  await page.getByRole('button',{name:'Anterior'}).click();
+  assert.equal(await page.locator('[name=schedule]').inputValue(), 'À noite');
+  await page.getByRole('button',{name:'Próximo'}).click();
+  for (let i = 0; i < 3; i++) {
+    for (const field of await page.locator('.candidate-page:visible select').all()) await field.selectOption({index:1});
+    for (const field of await page.locator('.candidate-page:visible textarea').all()) await field.fill('Minha resposta para esta pergunta.');
+    await page.getByRole('button',{name:'Próximo'}).click();
+  }
+  for (const field of await page.locator('.candidate-page:visible select').all()) await field.selectOption({index:1});
+  assert.equal(await page.locator('#candidate-progress').getAttribute('value'), '100');
   await page.getByRole('button',{name:'Enviar candidatura'}).click();
   await page.getByText('Candidatura enviada!',{exact:false}).waitFor();
   await page.getByRole('button',{name:'Voltar ao login'}).click();
@@ -71,6 +87,18 @@ test('tela de login, cadastro e saída', async t => {
   await page.setViewportSize({width:1280,height:800});
   await page.getByRole('button',{name:'Candidatos',exact:true}).click();
   await page.getByText('Pessoa Teste').waitFor();
+  await page.getByText('Idade: 25').waitFor();
+  await page.getByText('Avaliação incompleta: 21 pontos · 13 de 17 respostas avaliadas').waitFor();
+  for (const field of await page.locator('.candidate-manual-score select').all()) await field.selectOption('2');
+  await page.getByRole('button',{name:'Salvar notas'}).click();
+  await page.getByText('Nota final: 29 de 34 pontos').waitFor();
+  await page.getByText('Pré-análise: Recomendado aprovação', {exact:true}).waitFor();
+  for (const field of await page.locator('.candidate-manual-score select').all()) await field.selectOption('0');
+  await page.getByRole('button',{name:'Salvar notas'}).click();
+  await page.getByText('Pré-análise: Recomendado aprovação com ressalvas', {exact:true}).waitFor();
+  await page.getByText('Sim, prefiro não questionar · 1 ponto', {exact:false}).waitFor();
+  await page.getByText('Identificação no jogo: Não informado').waitFor();
+  await page.getByText('Minha resposta para esta pergunta.').first().waitFor();
   page.once('dialog', dialog => dialog.accept());
   await page.getByRole('button',{name:'Aprovar',exact:true}).click();
   await page.getByText('Situação: Aprovada · dono').waitFor();
