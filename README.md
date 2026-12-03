@@ -1,10 +1,10 @@
 # Atlas RP — Central de Utilitários
 
-Aplicação estática para o RP da Mecânica. Não usa backend, contas ou banco de dados. As informações são fictícias e os cálculos permanecem no dispositivo.
+Central de utilitários para o RP da Mecânica. O acesso usa contas no backend; as informações são fictícias e os cálculos permanecem no dispositivo. Os registros do pátio ainda são locais e não são compartilhados.
 
 ## Desenvolvimento
 
-Requer Node.js 20 ou superior. Execute `npm ci`, `npm run dev`, `npm test` e `npm run build`. Para testar a versão compilada, use `npm run preview`. O aplicativo usa rotas com `#`, compatíveis com links diretos no GitHub Pages.
+Requer Node.js 22 e Google Chrome. Execute `npm ci`, `npm run dev`, `npm test` e `npm run build`. Os testes incluem um teste de navegador com a API simulada; para usar outro caminho do Chrome, defina `CHROME_PATH`. Para testar a versão compilada, use `npm run preview`. O aplicativo usa rotas com `#`, compatíveis com links diretos no GitHub Pages.
 
 ## Publicação
 
@@ -16,4 +16,4 @@ Edite `src/data.js` para atualizar tarifas, percentuais e armas. Os textos e int
 
 No conserto, o reparo é limitado a 6% do valor do veículo e a $ 30.000, com $ 2.000 de mão de obra à parte. O controle de dano sugere uma proporção desse limite. Barcos usam valor de referência de $ 3.000.000. Policiais e bombeiros são isentos de cobrança nos serviços indicados; doações são voluntárias. O limite de empréstimo por jogador depende de conferência manual dos demais empréstimos.
 
-O service worker mantém arquivos estáticos disponíveis offline depois de acessados e prioriza a rede para receber atualizações. Após mudar o código, altere o nome de `CACHE` em `public/sw.js` para descartar caches antigos. A instalação depende do suporte do navegador e de HTTPS ou localhost. As fontes DM Sans e Space Grotesk ficam em `public/fonts` (licença SIL OFL incluída) e também funcionam offline. Os ícones Lucide usados na interface ficam em `src/icons.js`; em `src/data.js`, o campo `icon` de cada módulo usa um desses nomes. O app usa `public/logo.webp`; `public/logo.png` é o original em alta resolução.
+O service worker mantém arquivos estáticos disponíveis offline depois de acessados e prioriza a rede para receber atualizações. O login e a validação da sessão exigem conexão com o backend; sem ela o aplicativo não abre. Após mudar o código, altere o nome de `CACHE` em `public/sw.js` para descartar caches antigos. A instalação depende do suporte do navegador e de HTTPS ou localhost. As fontes DM Sans e Space Grotesk ficam em `public/fonts` (licença SIL OFL incluída). Os ícones Lucide usados na interface ficam em `src/icons.js`; em `src/data.js`, o campo `icon` de cada módulo usa um desses nomes. O app usa `public/logo.webp`; `public/logo.png` é o original em alta resolução.

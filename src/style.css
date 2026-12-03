@@ -1087,3 +1087,18 @@ select {
   .weapon-row { min-height: 54px; }
   .weapon-negotiation { padding-bottom: 6px; }
 }
+/* Acesso e administração de usuários */
+.auth-page { min-height: 100dvh; display: grid; place-items: center; padding: 24px; }
+.auth-card { width: min(100%, 420px); padding: 28px; border: 1px solid #3b4542; border-radius: 20px; background: #202625; }
+.auth-logo { display: block; width: 90px; height: 90px; object-fit: contain; margin: 0 auto 16px; }
+.auth-card h1 { margin: 0 0 8px; text-align: center; }
+.auth-card > p { text-align: center; }
+.auth-card form, #create-user { display: grid; gap: 14px; }
+.auth-card label, #create-user label { display: grid; gap: 6px; }
+.auth-card input, #create-user input, #create-user select { width: 100%; }
+.auth-message { min-height: 1.4em; color: #eacb87; }
+.auth-control { position: fixed; right: 16px; bottom: max(16px, env(safe-area-inset-bottom)); z-index: 15; }
+.account-dialog .sheet-body { max-height: 85dvh; overflow: auto; }
+.account-content h2 { margin-top: 16px; }
+.account-list { margin: 20px 0; }
+.account-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #3b4542; }
