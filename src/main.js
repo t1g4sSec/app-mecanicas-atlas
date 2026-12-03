@@ -2,7 +2,6 @@ import { rules, weapons, vehicles, modules, money, repair, loan, tow } from './d
 import { icon } from './icons.js';
 const app = document.querySelector('#app');
 const state = { tab: 'patio' };
-if (performance.getEntriesByType('navigation')[0]?.type === 'reload') history.replaceState(null, '', '#/consertos');
 let installPrompt = null;
 const isInstalled = () =>
   window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
