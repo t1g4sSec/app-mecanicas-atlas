@@ -72,14 +72,18 @@ async function start() {
   }
   if (!user) await login();
   await import('./main.js');
-  const control = document.createElement('div'); control.className = 'auth-control';
-  const account = document.createElement('button'); account.type = 'button'; account.className = 'button secondary'; account.textContent = user.username;
-  control.append(account); document.body.append(control);
   const dialog = document.createElement('dialog'); dialog.className = 'sheet account-dialog';
-  dialog.innerHTML = `<div class="sheet-body"><div class="sheet-head"><h2>Minha conta</h2><button type="button" class="icon-button" aria-label="Fechar">×</button></div><div class="account-content"></div><button type="button" class="button secondary sign-out">Sair</button></div>`;
+  dialog.innerHTML = `<div class="sheet-body"><div class="sheet-head"><h2>Minha conta</h2><button type="button" class="icon-button" aria-label="Fechar">×</button></div><p class="account-identity"></p><div class="account-content"></div><button type="button" class="button secondary sign-out">Sair</button></div>`;
   document.body.append(dialog);
+  dialog.querySelector('.account-identity').textContent = `Conectado como ${user.username}`;
   dialog.querySelector('.icon-button').onclick = () => dialog.close();
   dialog.querySelector('.sign-out').onclick = async () => { try { await api('/logout',{method:'POST'}); } catch {} sessionStorage.removeItem(TOKEN_KEY); location.reload(); };
-  account.onclick = () => { if (['owner','manager'].includes(user.role)) accounts(dialog); else dialog.querySelector('.account-content').textContent = `Conectado como ${user.username}.`; dialog.showModal(); };
+  document.addEventListener('click', event => {
+    if (!event.target.closest('[data-account]')) return;
+    const more = document.querySelector('#more');
+    if (more?.open) more.close();
+    if (['owner','manager'].includes(user.role)) accounts(dialog); else dialog.querySelector('.account-content').replaceChildren();
+    dialog.showModal();
+  });
 }
 start();

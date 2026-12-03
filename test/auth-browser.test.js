@@ -38,7 +38,18 @@ test('tela de login, cadastro e saída', async t => {
   await page.locator('[name=username]').fill('dono');
   await page.locator('[name=password]').fill('senha-segura-de-teste');
   await page.getByRole('button',{name:'Entrar'}).click();
-  await page.getByRole('button',{name:'dono'}).click();
+  for (const width of [320, 375, 760]) {
+    await page.setViewportSize({width, height:700});
+    const more = page.getByRole('button',{name:'Mais',exact:true});
+    await more.waitFor();
+    assert.equal(await more.evaluate(element => { const r = element.getBoundingClientRect(); return element.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); }), true, `Mais deve ficar livre em ${width}px`);
+    await more.click();
+    await page.getByRole('button',{name:'Minha conta'}).click();
+    await page.getByRole('heading',{name:'Minha conta'}).waitFor();
+    await page.locator('.account-dialog').getByRole('button',{name:'Fechar'}).click();
+  }
+  await page.setViewportSize({width:1280,height:800});
+  await page.getByRole('button',{name:'Minha conta'}).click();
   await page.locator('#create-user [name=username]').fill('digao');
   await page.locator('#create-user [name=password]').fill('senha-gerente-teste');
   await page.locator('#create-user [name=role]').selectOption('manager');

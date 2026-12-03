@@ -260,13 +260,13 @@ function render() {
     m = module(id),
     title = m.name;
   app.innerHTML = `<div class="app">
-<aside class="sidebar"><a class="brand" href="#/consertos"><img src="./logo.webp" alt=""><strong>ATLAS <span>RP</span></strong></a><nav aria-label="Principal">${nav(modules)}${discordRules}${discordLinks}</nav>${installControl()}</aside>
+<aside class="sidebar"><a class="brand" href="#/consertos"><img src="./logo.webp" alt=""><strong>ATLAS <span>RP</span></strong></a><nav aria-label="Principal">${nav(modules)}${discordRules}${discordLinks}<button class="nav-link account-nav-button" type="button" data-account>${icon('user')}<span>Minha conta</span></button></nav>${installControl()}</aside>
 <header class="header"><img src="./logo.webp" alt=""><div><h1>${title}</h1><p>Conteúdo fictício · Atlas RP</p></div>${calculationScreens.includes(id) ? '<button class="button secondary clear-button" type="button" data-clear>Limpar</button>' : ''}${ruleSheets[id] ? `<button class="button secondary" type="button" data-open="rules" aria-haspopup="dialog">${icon('info')} Regras</button>` : ''}</header>
 ${m.illegal ? `<p class="illegal">${icon('triangle-alert')}<span>RP fora da lei: participação por sua conta e risco. Você pode ser preso no RP.</span></p>` : ''}
 <main class="screen ${id === 'consertos' ? 'repair-screen' : id === 'guincho' ? 'towing-screen' : ''}">${screens[id] ? screens[id]() : pending(id)}</main>
 <div class="toast" role="status"></div>
 ${hasTotal(id) ? totalBar() : ''}${mobileNav(id)}</div>
-${id === 'patio' ? sheet('patio-confirm', 'Concluir registro?', '<p id="patio-confirm-text"></p><div class="patio-confirm-actions"><button class="button secondary" type="button" data-close>Cancelar</button><button class="button" type="button" id="patio-confirm-submit">Concluir</button></div>') : ''}${sheet('more', 'Mais', `<nav aria-label="Mais ferramentas">${nav(modules.filter((item) => !isShortcut(item.id)))}${discordRules}${discordLinks}</nav>${installControl()}`)}${hasTotal(id) ? sheet('details', 'Detalhes do cálculo', '<div class="result"></div>') : ''}${ruleSheets[id] ? sheet('rules', `Regras: ${m.name}`, ruleSheets[id]()) : ''}`;
+${id === 'patio' ? sheet('patio-confirm', 'Concluir registro?', '<p id="patio-confirm-text"></p><div class="patio-confirm-actions"><button class="button secondary" type="button" data-close>Cancelar</button><button class="button" type="button" id="patio-confirm-submit">Concluir</button></div>') : ''}${sheet('more', 'Mais', `<nav aria-label="Mais ferramentas"><button class="nav-link account-nav-button" type="button" data-account>${icon('user')}<span>Minha conta</span></button>${nav(modules.filter((item) => !isShortcut(item.id)))}${discordRules}${discordLinks}</nav>${installControl()}`)}${hasTotal(id) ? sheet('details', 'Detalhes do cálculo', '<div class="result"></div>') : ''}${ruleSheets[id] ? sheet('rules', `Regras: ${m.name}`, ruleSheets[id]()) : ''}`;
   restoreCalculation(id);
   bind(id);
   patioTick();
