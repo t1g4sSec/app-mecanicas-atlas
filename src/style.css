@@ -1088,7 +1088,7 @@ select {
   .weapon-negotiation { padding-bottom: 6px; }
 }
 /* Acesso e administração de usuários */
-.auth-page { min-height: 100dvh; display: grid; place-items: center; padding: 24px; }
+.auth-page { height: 100dvh; overflow-y: auto; display: grid; justify-items: center; align-items: safe center; padding: 24px; }
 .auth-card { width: min(100%, 420px); padding: 28px; border: 1px solid #3b4542; border-radius: 20px; background: #202625; }
 .auth-logo { display: block; width: 90px; height: 90px; object-fit: contain; margin: 0 auto 16px; }
 .auth-card h1 { margin: 0 0 8px; text-align: center; }
@@ -1096,8 +1096,20 @@ select {
 .auth-card form, #create-user { display: grid; gap: 14px; }
 .auth-card label, #create-user label { display: grid; gap: 6px; }
 .auth-card input, #create-user input, #create-user select { width: 100%; }
+.auth-card input, .auth-card textarea { min-width: 0; padding: 12px; border: 1px solid var(--field-border); border-radius: 12px; background: var(--bg); color: var(--text); font: inherit; font-size: 16px; }
 .auth-message { min-height: 1.4em; color: #eacb87; }
 .account-nav-button { width: 100%; border: 0; background: transparent; text-align: left; font: inherit; cursor: pointer; }
+[data-candidates][hidden] { display: none; }
+.candidate-invite { margin-top: 24px; padding-top: 14px; border-top: 1px solid #3b4542; text-align: center; }
+.candidate-invite .button { width: 100%; }
+.candidate-form form { display: grid; gap: 14px; }
+.candidate-form label { display: grid; gap: 6px; }
+.candidate-form textarea { width: 100%; resize: vertical; }
+.candidate-list { display: grid; gap: 14px; }
+.candidate-card { padding: 16px; border: 1px solid #3b4542; border-radius: 12px; overflow-wrap: anywhere; }
+.candidate-card h3, .candidate-card p { margin: 0 0 8px; }
+.candidate-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.candidate-text { white-space: pre-wrap; }
 .account-dialog .sheet-body { max-height: 85dvh; overflow: auto; }
 .account-content h2 { margin-top: 16px; }
 .account-list { margin: 20px 0; }

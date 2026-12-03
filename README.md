@@ -2,6 +2,8 @@
 
 Central de utilitários para o RP da Mecânica. O acesso usa contas no backend; as informações são fictícias e os cálculos permanecem no dispositivo. Os registros do pátio ainda são locais e não são compartilhados.
 
+A tela de entrada permite enviar candidaturas sem conta. Dono e gerentes podem consultar e aprovar ou recusar os pedidos em **Mais → Candidatos**. Aprovação não cria conta automaticamente; a gerência precisa cadastrar o usuário separadamente.
+
 ## Desenvolvimento
 
 Requer Node.js 22 e Google Chrome. Execute `npm ci`, `npm run dev`, `npm test` e `npm run build`. Os testes incluem um teste de navegador com a API simulada; para usar outro caminho do Chrome, defina `CHROME_PATH`. Para testar a versão compilada, use `npm run preview`. O aplicativo usa rotas com `#`, compatíveis com links diretos no GitHub Pages.
