@@ -204,7 +204,7 @@ async function accounts(dialog) {
   const timer = setInterval(() => { if (!dialog.open || !contents.isConnected) { clearInterval(timer); return; } refreshResets().catch(() => {}); }, 30000);
 }
 
-async function candidates(dialog) {
+async function candidates(dialog, selectedId = null) {
   const content = dialog.querySelector('.candidate-content');
   content.replaceChildren();
   const message = document.createElement('p'); message.setAttribute('role','status'); message.textContent = 'Carregando candidaturas…'; content.append(message);
@@ -212,7 +212,21 @@ async function candidates(dialog) {
     const result = await api('/candidates');
     message.textContent = result.candidates.length ? 'Aprovar uma candidatura não cria uma conta automaticamente.' : 'Ainda não há candidaturas.';
     const list = document.createElement('div'); list.className = 'candidate-list'; content.append(list);
+    const statuses = {pending:'Em análise', approved:'Aprovado', rejected:'Reprovado'};
+    if (selectedId) {
+      const back = document.createElement('button'); back.type = 'button'; back.className = 'button secondary'; back.textContent = 'Voltar à lista';
+      back.onclick = () => candidates(dialog); content.insertBefore(back, list);
+    }
     for (const candidate of result.candidates) {
+      if (selectedId && candidate.id !== selectedId) continue;
+      if (!selectedId) {
+        let age;
+        try { age = JSON.parse(candidate.introduction)?.age; } catch { /* Candidatura antiga. */ }
+        const row = document.createElement('button'); row.type = 'button'; row.className = 'candidate-list-item';
+        const name = document.createElement('strong'); name.textContent = candidate.name;
+        const info = document.createElement('span'); info.textContent = `Idade: ${age || 'Não informada'} · Discord: ${candidate.discord} · Situação: ${statuses[candidate.status] || 'Não informada'}`;
+        row.append(name, info); row.onclick = () => candidates(dialog, candidate.id); list.append(row); continue;
+      }
       const card = document.createElement('article'); card.className = 'candidate-card';
       const title = document.createElement('h3'); title.textContent = candidate.name; card.append(title);
       for (const value of [`Identificação no jogo: ${candidate.passport || "Não informado"}`, `Discord: ${candidate.discord}`, `Enviada em ${new Date(candidate.created_at).toLocaleString('pt-BR')}`]) {
@@ -267,14 +281,14 @@ async function candidates(dialog) {
         save.onclick = async () => {
           save.disabled = true; scoreMessage.textContent = 'Salvando notas…';
           const scores = Object.fromEntries(Object.entries(inputs).filter(([, input]) => input.value !== '').map(([key, input]) => [key, Number(input.value)]));
-          try { await api(`/candidates/${candidate.id}/scores`, {method:'POST', data:{scores}}); await candidates(dialog); }
+          try { await api(`/candidates/${candidate.id}/scores`, {method:'POST', data:{scores}}); await candidates(dialog, candidate.id); }
           catch (error) { scoreMessage.textContent = error.message; save.disabled = false; }
         };
         card.append(save, scoreMessage);
       } else {
         const intro = document.createElement('p'); intro.className = 'candidate-text'; intro.textContent = candidate.introduction; card.append(intro);
       }
-      const status = document.createElement('p'); status.textContent = `Situação: ${{pending:'Pendente',approved:'Aprovada',rejected:'Recusada'}[candidate.status]}${candidate.reviewer ? ` · ${candidate.reviewer}` : ''}`; card.append(status);
+      const status = document.createElement('p'); status.textContent = `Situação: ${statuses[candidate.status] || 'Não informada'}${candidate.reviewer ? ` · ${candidate.reviewer}` : ''}`; card.append(status);
       if (candidate.status === 'pending') {
         const actions = document.createElement('div'); actions.className = 'candidate-actions';
         for (const [decision, label] of [['approved','Aprovar'],['rejected','Recusar']]) {

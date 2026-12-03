@@ -1140,3 +1140,7 @@ select {
 .candidate-save-scores { margin-bottom: 12px; }
 
 .candidate-recommendation { font-weight: 700; }
+
+.candidate-list-item { display: grid; gap: 6px; width: 100%; padding: 16px; border: 1px solid #3b4542; border-radius: 12px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+.candidate-list-item:hover, .candidate-list-item:focus-visible { border-color: #eacb87; }
+.candidate-content > .button { margin: 8px 0 16px; }

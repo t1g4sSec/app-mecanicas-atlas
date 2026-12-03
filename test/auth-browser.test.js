@@ -86,8 +86,8 @@ test('tela de login, cadastro e saída', async t => {
   }
   await page.setViewportSize({width:1280,height:800});
   await page.getByRole('button',{name:'Candidatos',exact:true}).click();
-  await page.getByText('Pessoa Teste').waitFor();
-  await page.getByText('Idade: 25').waitFor();
+  await page.getByRole('button',{name:/Pessoa Teste.*Idade: 25.*Discord: pessoa.teste.*Situação: Em análise/}).click();
+  await page.getByText('Idade: 25', {exact:true}).waitFor();
   await page.getByText('Avaliação incompleta: 21 pontos · 13 de 17 respostas avaliadas').waitFor();
   for (const field of await page.locator('.candidate-manual-score select').all()) await field.selectOption('2');
   await page.getByRole('button',{name:'Salvar notas'}).click();
@@ -101,7 +101,7 @@ test('tela de login, cadastro e saída', async t => {
   await page.getByText('Minha resposta para esta pergunta.').first().waitFor();
   page.once('dialog', dialog => dialog.accept());
   await page.getByRole('button',{name:'Aprovar',exact:true}).click();
-  await page.getByText('Situação: Aprovada · dono').waitFor();
+  await page.getByRole('button',{name:/Pessoa Teste.*Situação: Aprovado/}).waitFor();
   await page.locator('.candidates-dialog').getByRole('button',{name:'Fechar'}).click();
   await page.getByRole('button',{name:'Minha conta'}).click();
   await page.locator('#create-user [name=username]').fill('digao');
