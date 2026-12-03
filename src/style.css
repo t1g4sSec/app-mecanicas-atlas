@@ -1144,3 +1144,32 @@ select {
 .candidate-list-item { display: grid; gap: 6px; width: 100%; padding: 16px; border: 1px solid #3b4542; border-radius: 12px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
 .candidate-list-item:hover, .candidate-list-item:focus-visible { border-color: #eacb87; }
 .candidate-content > .button { margin: 8px 0 16px; }
+
+.candidates-dialog { width: min(850px, calc(100% - 24px)); }
+.candidate-card { padding: 0; border: 0; display: grid; gap: 20px; }
+.candidate-profile { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.candidate-card .candidate-profile h3 { font-size: 1.4rem; margin: 0; }
+.candidate-status { padding: 5px 10px; border: 1px solid #806d46; border-radius: 999px; color: #eacb87; font-size: .8rem; font-weight: 700; }
+.candidate-status--approved { color: #9cdbb2; border-color: #548a66; }
+.candidate-status--rejected { color: #f0b0a7; border-color: #a3635b; }
+.candidate-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; margin: 0; padding: 16px; border: 1px solid #3b4542; border-radius: 12px; }
+.candidate-facts dt { color: var(--muted, #aab6b1); font-size: .8rem; margin-bottom: 4px; }
+.candidate-facts dd { margin: 0; font-weight: 600; }
+.candidate-overview { padding: 16px; border: 1px solid #806d46; border-radius: 12px; background: rgba(234,203,135,.06); }
+.candidate-card h4 { margin: 0 0 12px; font-size: 1rem; }
+.candidate-overview p:last-child { margin-bottom: 0; }
+.candidate-overview p:not(.candidate-score-summary):not(.candidate-recommendation) { color: var(--muted, #aab6b1); font-size: .85rem; }
+.candidate-answer-group { display: grid; gap: 8px; }
+.candidate-answer-group h4 { margin: 4px 0; }
+.candidate-answer { padding: 14px 16px; border: 1px solid #3b4542; border-radius: 12px; }
+.candidate-card .candidate-question { color: var(--muted, #aab6b1); font-size: .9rem; margin: 0 0 8px; }
+.candidate-card .candidate-response { color: var(--text); margin: 0 0 8px; white-space: pre-wrap; }
+.candidate-score { display: inline-block; padding: 3px 9px; border-radius: 999px; background: rgba(234,203,135,.1); font-size: .8rem; }
+.candidate-manual-score { margin: 12px 0 0; font-size: .85rem; }
+.candidate-manual-score select { max-width: 260px; }
+.candidate-actions { padding-top: 16px; border-top: 1px solid #3b4542; }
+
+.candidate-recommendation { padding: 10px 12px; border-radius: 8px; border: 1px solid; }
+.candidate-recommendation--positive { color: #b7e8c5; background: #173d2c; border-color: #508c63; }
+.candidate-recommendation--caution { color: #f4dfaa; background: #493b19; border-color: #9c8241; }
+.candidate-recommendation--negative { color: #ffd0c9; background: #492522; border-color: #ae6259; }

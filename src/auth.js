@@ -210,7 +210,7 @@ async function candidates(dialog, selectedId = null) {
   const message = document.createElement('p'); message.setAttribute('role','status'); message.textContent = 'Carregando candidaturas…'; content.append(message);
   try {
     const result = await api('/candidates');
-    message.textContent = result.candidates.length ? 'Aprovar uma candidatura não cria uma conta automaticamente.' : 'Ainda não há candidaturas.';
+    message.textContent = result.candidates.length ? (selectedId ? '' : 'Selecione uma candidatura para ver os detalhes.') : 'Ainda não há candidaturas.';
     const list = document.createElement('div'); list.className = 'candidate-list'; content.append(list);
     const statuses = {pending:'Em análise', approved:'Aprovado', rejected:'Reprovado'};
     if (selectedId) {
@@ -228,43 +228,63 @@ async function candidates(dialog, selectedId = null) {
         row.append(name, info); row.onclick = () => candidates(dialog, candidate.id); list.append(row); continue;
       }
       const card = document.createElement('article'); card.className = 'candidate-card';
-      const title = document.createElement('h3'); title.textContent = candidate.name; card.append(title);
-      for (const value of [`Identificação no jogo: ${candidate.passport || "Não informado"}`, `Discord: ${candidate.discord}`, `Enviada em ${new Date(candidate.created_at).toLocaleString('pt-BR')}`]) {
-        const line = document.createElement('p'); line.textContent = value; card.append(line);
-      }
       let questionnaire;
       try { questionnaire = JSON.parse(candidate.introduction); } catch { /* Candidaturas anteriores usam texto livre. */ }
+      const header = document.createElement('header'); header.className = 'candidate-profile';
+      const title = document.createElement('h3'); title.textContent = candidate.name;
+      const state = document.createElement('span'); state.className = `candidate-status candidate-status--${candidate.status}`; state.textContent = statuses[candidate.status] || 'Não informada';
+      header.append(title, state); card.append(header);
+      const facts = document.createElement('dl'); facts.className = 'candidate-facts';
+      const factsData = [['Idade', questionnaire?.age || 'Não informada'], ['Discord', candidate.discord], [questionnaire?.version === 2 ? 'UUID no jogo' : 'Identificação no jogo', candidate.passport || 'Não informado'], ['Enviada em', new Date(candidate.created_at).toLocaleString('pt-BR')]];
+      for (const [name, value] of factsData) {
+        const item = document.createElement('div'); const term = document.createElement('dt'); const definition = document.createElement('dd');
+        term.textContent = name; definition.textContent = value; item.append(term, definition); facts.append(item);
+      }
+      card.append(facts);
       if ([1, 2].includes(questionnaire?.version) && questionnaire.answers) {
-        const age = document.createElement('p'); age.textContent = `Idade: ${questionnaire.age}`; card.append(age);
         const graded = candidateQuestions.filter(([key]) => candidateScores[key]);
-        const openKeys = ['personality','schedule','customer','civilian'];
+        const openKeys = ['personality','customer','civilian'];
         const manual = questionnaire.manualScores || {};
         const scored = graded.map(([key, , options]) => scoreCandidateAnswer(key, questionnaire.answers[key], options)).filter(value => value !== undefined);
         const manualScored = openKeys.map(key => manual[key]).filter(value => [0,1,2].includes(value));
         const allScored = scored.length === graded.length && manualScored.length === openKeys.length;
         const points = [...scored, ...manualScored].reduce((total, value) => total + value, 0);
+        const overview = document.createElement('section'); overview.className = 'candidate-overview';
+        const overviewHeading = document.createElement('h4'); overviewHeading.textContent = 'Avaliação'; overview.append(overviewHeading);
         const summary = document.createElement('p'); summary.className = 'candidate-score-summary';
         summary.textContent = allScored ? `Nota final: ${points} de ${(graded.length + openKeys.length) * 2} pontos` : `Avaliação incompleta: ${points} pontos · ${scored.length + manualScored.length} de ${graded.length + openKeys.length} respostas avaliadas`;
-        card.append(summary);
+        overview.append(summary);
         if (allScored) {
-          const recommendation = document.createElement('p'); recommendation.className = 'candidate-recommendation';
-          recommendation.textContent = `Pré-análise: ${points >= 26 ? 'Recomendado aprovação' : points >= 17 ? 'Recomendado aprovação com ressalvas' : 'Recomendado não aprovar'}`;
-          card.append(recommendation);
-          const ranges = document.createElement('p'); ranges.textContent = 'Faixas: 0–16 não aprovar · 17–25 aprovação com ressalvas · 26–34 aprovação. A decisão final cabe à gerência.'; card.append(ranges);
+          const recommendation = document.createElement('p'); recommendation.className = `candidate-recommendation candidate-recommendation--${points >= 24 ? 'positive' : points >= 16 ? 'caution' : 'negative'}`;
+          recommendation.textContent = `Pré-análise: ${points >= 24 ? 'Recomendado aprovação' : points >= 16 ? 'Recomendado aprovação com ressalvas' : 'Recomendado não aprovar'}`;
+          overview.append(recommendation);
+          const ranges = document.createElement('p'); ranges.textContent = 'Faixas: 0–15 não aprovar · 16–23 aprovação com ressalvas · 24–32 aprovação. A decisão final cabe à gerência.'; overview.append(ranges);
         }
-        const explanation = document.createElement('p'); explanation.textContent = '0 = muito negativo · 1 = aceitável · 2 = ideal. Nenhuma resposta é eliminatória isoladamente.'; card.append(explanation);
+        const explanation = document.createElement('p'); explanation.textContent = '0 = muito negativo · 1 = aceitável · 2 = ideal. Nenhuma resposta é eliminatória isoladamente.'; overview.append(explanation); card.append(overview);
         const inputs = {};
-        for (const [key, question, options] of candidateQuestions) {
-          const detail = document.createElement('p'); detail.className = 'candidate-text';
-          const label = document.createElement('strong'); label.textContent = `${question} `;
-          detail.append(label, document.createTextNode(questionnaire.answers[key] || 'Não informado'));
+        const groups = [
+          ['Personagem e disponibilidade', ['personality','schedule','helicopter']],
+          ['Equipe e decisões', ['teamwork','orders','disagreement','colleague']],
+          ['Convivência e expectativas', ['help','injustice','roleplay','pay']],
+          ['Situações no RP', ['conflict','customer','civilian']],
+          ['Declarações', ['city_rules','mechanic_rules','conduct']],
+        ];
+        for (const [groupTitle, keys] of groups) {
+          const section = document.createElement('section'); section.className = 'candidate-answer-group';
+          const heading = document.createElement('h4'); heading.textContent = groupTitle; section.append(heading);
+        for (const [key, question, options] of candidateQuestions.filter(([key]) => keys.includes(key))) {
+          const answerCard = document.createElement('div'); answerCard.className = 'candidate-answer';
+          const detail = document.createElement('div'); detail.className = 'candidate-text';
+          const label = document.createElement('p'); label.className = 'candidate-question'; label.textContent = question;
+          const answer = document.createElement('p'); answer.className = 'candidate-response'; answer.textContent = questionnaire.answers[key] || 'Não informado';
+          detail.append(label, answer);
           if (candidateScores[key]) {
             const score = scoreCandidateAnswer(key, questionnaire.answers[key], options);
             const badge = document.createElement('span'); badge.className = 'candidate-score';
-            badge.textContent = score === undefined ? ' · Sem pontuação' : ` · ${score} ${score === 1 ? 'ponto' : 'pontos'}`;
+            badge.textContent = score === undefined ? 'Sem pontuação' : `${score} ${score === 1 ? 'ponto' : 'pontos'}`;
             detail.append(badge);
           }
-          card.append(detail);
+          answerCard.append(detail);
           if (openKeys.includes(key)) {
             const gradeLabel = document.createElement('label'); gradeLabel.className = 'candidate-manual-score';
             gradeLabel.textContent = `Nota para: ${question}`;
@@ -273,8 +293,11 @@ async function candidates(dialog, selectedId = null) {
               const option = document.createElement('option'); option.value = value; option.textContent = text; select.append(option);
             }
             if ([0,1,2].includes(manual[key])) select.value = String(manual[key]);
-            gradeLabel.append(select); card.append(gradeLabel); inputs[key] = select;
+            gradeLabel.append(select); answerCard.append(gradeLabel); inputs[key] = select;
           }
+          section.append(answerCard);
+        }
+        card.append(section);
         }
         const save = document.createElement('button'); save.type = 'button'; save.className = 'button secondary candidate-save-scores'; save.textContent = 'Salvar notas';
         const scoreMessage = document.createElement('p'); scoreMessage.setAttribute('role', 'status');
@@ -288,7 +311,7 @@ async function candidates(dialog, selectedId = null) {
       } else {
         const intro = document.createElement('p'); intro.className = 'candidate-text'; intro.textContent = candidate.introduction; card.append(intro);
       }
-      const status = document.createElement('p'); status.textContent = `Situação: ${statuses[candidate.status] || 'Não informada'}${candidate.reviewer ? ` · ${candidate.reviewer}` : ''}`; card.append(status);
+      if (candidate.reviewer) { const reviewer = document.createElement('p'); reviewer.className = 'candidate-reviewer'; reviewer.textContent = `Avaliado por ${candidate.reviewer}`; card.append(reviewer); }
       if (candidate.status === 'pending') {
         const actions = document.createElement('div'); actions.className = 'candidate-actions';
         for (const [decision, label] of [['approved','Aprovar'],['rejected','Recusar']]) {
