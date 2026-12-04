@@ -2,6 +2,7 @@ import {getCurrentUser, refreshCurrentUser} from './auth.js';
 import {mountFinance} from './finance.js';
 import {mountYard} from './yard.js';
 import {mountWeapons} from './weapons.js';
+import {mountLoans} from './loans.js';
 import { rules, weapons, vehicles, modules, money, repair, loan, tow, dirtyPrice, mixedPayment } from './data.js';
 import { icon } from './icons.js';
 const app = document.querySelector('#app');
@@ -144,7 +145,7 @@ function loans() {
           '',
         )}</div></fieldset>${paymentFields()}`,
     ),
-  );
+  ) + '<div id="loans-shared"></div>';
 }
 function arms() {
   return calculator(card(`<fieldset class="field"><legend>Operação</legend><div class="weapon-modes"><label><input type="radio" name="weapon-mode" value="buy" checked><span>Comprar</span></label><label><input type="radio" name="weapon-mode" value="sell"><span>Vender</span></label></div></fieldset><div class="weapon-negotiation" id="lot-negotiation"><label for="lot-rate">Valor do lote <strong id="lot-price">Selecione as armas</strong></label><input type="range" id="lot-rate" min="0" max="100" step="1" value="50" disabled aria-label="Ajustar valor do lote entre mínimo e máximo"><div class="damage-scale"><span id="lot-min">Mínimo: —</span><span id="lot-max">Máximo: —</span></div></div><div class="weapon-list">${weapons.map((w, i) => `<div class="weapon-item"><div class="weapon-row"><div><strong>${esc(w.name)}</strong><small class="weapon-price" data-weapon-price="${i}"></small>${w.provisional ? '<small>Faixa de compra provisória</small>' : ''}</div><div class="weapon-stepper"><button type="button" data-weapon-step="-1" data-index="${i}" aria-label="Diminuir quantidade de ${esc(w.name)}">${icon('minus')}</button><input type="number" inputmode="numeric" min="0" max="${rules.weaponLimit}" value="0" data-weapon-quantity="${i}" aria-label="Quantidade de ${esc(w.name)}"><button type="button" data-weapon-step="1" data-index="${i}" aria-label="Aumentar quantidade de ${esc(w.name)}">${icon('plus')}</button></div></div></div>`).join('')}</div>${formNote()}${paymentFields(true)}`)) + '<div id="weapons-shared"></div>';
@@ -311,6 +312,7 @@ function bind(id) {
   if (id === 'financeiro') mountFinance(document.querySelector('#finance-root'));
   if (id === 'patio') mountYard(document.querySelector('#yard-shared'));
   if (id === 'armas') mountWeapons(document.querySelector('#weapons-shared'));
+  if (id === 'emprestimos') mountLoans(document.querySelector('#loans-shared'));
   const tabs = [...document.querySelectorAll('[data-tab]')];
   const selectTab = (tab) => {
     state.tab = tab;

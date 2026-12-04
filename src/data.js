@@ -33,7 +33,7 @@ export const modules=[
 {id:'guincho',name:'Guincho',icon:'truck',group:'OFICINA',desc:'Deslocamentos e reboques.'},
 {id:'financeiro',name:'Financeiro',icon:'hand-coins',group:'OFICINA',desc:'Baú mecânica: saldos e histórico.'},
 {id:'patio',name:'Pátio',icon:'warehouse',group:'OFICINA',desc:'Veículos recolhidos e garagem.'},
-{id:'emprestimos',name:'Empréstimos',icon:'hand-coins',group:'OUTRAS ATIVIDADES',desc:'Simulação de empréstimos no RP.',illegal:true},
+{id:'emprestimos',name:'Empréstimos',icon:'hand-coins',group:'OUTRAS ATIVIDADES',desc:'Contratos, parcelas e saldo.',illegal:true},
 {id:'armas',name:'Armas curtas',icon:'crosshair',group:'OUTRAS ATIVIDADES',desc:'Tabela e divisão de vendas.',illegal:true},
 {id:'mercadorias',name:'Mercadorias restritas',icon:'package',group:'OUTRAS ATIVIDADES',desc:'Informações sobre a atividade.',illegal:true,pending:true},
 {id:'sobre',name:'Sobre',icon:'info',group:'INFORMAÇÕES'}];

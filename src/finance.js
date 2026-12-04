@@ -20,7 +20,7 @@ export function mountFinance(root) {
     if (!entries) return;
     if (tab === 'forecast') {
       const open = forecasts.filter(forecast => forecast.remaining_cents > 0);
-      list.innerHTML = open.length ? ['in','out'].map(direction => `<h3>${direction === 'in' ? 'A receber' : 'A pagar'}</h3>${open.filter(forecast => forecast.direction === direction).map(forecast => `<article class="card"><strong>${esc(forecast.description)}</strong><div>Falta ${money(forecast.remaining_cents)} · ${forecast.money_type === 'clean' ? 'limpo' : 'sujo'}</div><small>Vencimento: ${esc(new Date(forecast.due_at).toLocaleDateString('pt-BR'))} · ${esc(forecast.actor_name)}</small></article>`).join('') || '<p>Nenhum valor pendente.</p>'}`).join('') : '<p>Nenhum valor previsto pendente.</p>';
+      list.innerHTML = open.length ? ['in','out'].map(direction => `<h3>${direction === 'in' ? 'A receber' : 'A pagar'}</h3>${open.filter(forecast => forecast.direction === direction).map(forecast => `<article class="card"><strong>${esc(forecast.description)}</strong><div>Falta ${money(forecast.remaining_cents)} ${forecast.loan_alternative ? `limpos ou ${money(Math.round(forecast.remaining_cents * 1.25))} sujos` : `· ${forecast.money_type === 'clean' ? 'limpo' : 'sujo'}`}</div><small>${forecast.loan_borrowed ? 'Próximos juros' : 'Vencimento'}: ${esc(new Date(forecast.due_at).toLocaleDateString('pt-BR'))} · ${esc(forecast.actor_name)}</small></article>`).join('') || '<p>Nenhum valor pendente.</p>'}`).join('') : '<p>Nenhum valor previsto pendente.</p>';
       return;
     }
     const filtered = entries.filter(entry => entry.direction === tab);
@@ -35,7 +35,17 @@ export function mountFinance(root) {
     try {
       const data = await api('/finance'); if (generation !== current || !root.isConnected) return;
       balances.innerHTML = `<p>Dinheiro limpo: <strong>${money(data.balances.clean)}</strong></p><p>Dinheiro sujo: <strong>${money(data.balances.dirty)}</strong></p>`;
-      entries = data.entries || null; washes = data.washes || []; forecasts = data.forecasts || []; admin.hidden = !entries; render(); status.textContent = '';
+      entries = data.entries || null; washes = data.washes || []; forecasts = data.forecasts || [];
+      let loanError = false;
+      if (entries) {
+        try {
+          const loans = await api('/loans');
+          if (generation !== current || !root.isConnected) return;
+          forecasts = forecasts.concat((loans.contracts || []).filter(c => c.balanceCents > 0).map(c => ({direction:c.kind === 'given' ? 'in' : 'out',remaining_cents:c.kind === 'given' ? c.shopRemainingCents : c.balanceCents,description:`Empréstimo${c.kind === 'given' ? ' (parte do baú)' : ''}: ${c.client_name || c.creditor_name}`,due_at:c.kind === 'given' ? c.due_at : c.nextInterestAt,actor_name:c.actor_name,loan_alternative:true,loan_borrowed:c.kind === 'borrowed'})));
+        } catch { loanError = true; }
+      }
+      if (generation !== current || !root.isConnected) return;
+      admin.hidden = !entries; render(); status.textContent = loanError ? 'Não foi possível carregar os empréstimos previstos.' : '';
     } catch { if (generation === current && root.isConnected) status.textContent = 'Não foi possível consultar o financeiro. Confira a conexão e tente novamente.'; }
   }
   function clearPending() { localStorage.removeItem(pendingKey()); pending = null; render(); }
