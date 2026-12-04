@@ -47,8 +47,15 @@ function candidateQuestionFields(keys) {
     : `<label>${question}<textarea name="${key}" required maxlength="1000" rows="3"></textarea></label>`).join('');
 }
 
-function login() {
+function login(openApplication = false) {
   return new Promise(resolve => {
+    const backToLogin = () => {
+      if (openApplication) {
+        const url = new URL(location.href); url.searchParams.delete('candidatura');
+        history.replaceState(null, '', url.pathname + url.search + url.hash);
+      }
+      if (openApplication && token) resolve(); else showLogin();
+    };
     function showLogin() {
     app.innerHTML = `<main class="auth-page"><section class="auth-card"><img src="./logo.webp" alt="Mecânica Atlas" class="auth-logo"><h1>Acessar a mecânica</h1><p>Entre com seu usuário e sua senha.</p><form id="login-form"><label>Usuário<input name="username" required autocomplete="username" autocapitalize="none" maxlength="32"></label><label>Senha<input name="password" type="password" required autocomplete="current-password" maxlength="256"></label><p class="auth-message" role="status"></p><button class="button" type="submit">Entrar</button></form><div class="candidate-invite"><p>Quer fazer parte da equipe?</p><button class="button secondary" id="candidate-open" type="button">Candidate-se</button></div></section></main>`;
     const form = app.querySelector('form');
@@ -71,7 +78,7 @@ function login() {
       const id = crypto.randomUUID();
       const days = ['Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado','Domingo'];
       app.innerHTML = `<main class="auth-page"><section class="auth-card candidate-form"><h1>Candidate-se</h1><p>As perguntas identificam seu perfil e, individualmente, não são eliminatórias.</p><div class="candidate-progress"><div><span id="candidate-step"></span><span id="candidate-percent">0% concluído</span></div><progress id="candidate-progress" max="100" value="0" aria-label="Conclusão da candidatura"></progress></div><form id="candidate-form" novalidate><section class="candidate-page"><h2>Identificação</h2><label>Idade<input name="age" type="number" required min="1" max="120"></label><label>Nome in game<input name="name" required minlength="2" maxlength="100" autocomplete="off"></label><label>UUID no jogo (opcional)<input name="passport" maxlength="40" autocomplete="off"></label><label>Discord<input name="discord" required minlength="2" maxlength="100" autocomplete="off"></label></section><section class="candidate-page" hidden><h2>Seu personagem e disponibilidade</h2>${candidateQuestionFields(['personality'])}<fieldset class="candidate-days"><legend>Quais dias você costuma jogar?</legend><div>${days.map(day => `<label><input type="checkbox" name="days" value="${day}"> ${day}</label>`).join('')}</div></fieldset><label>Quais horários você costuma jogar?<input name="schedule" required maxlength="1000" autocomplete="off"></label>${candidateQuestionFields(['helicopter'])}</section><section class="candidate-page" hidden><h2>Equipe e decisões</h2>${candidateQuestionFields(['teamwork','orders','disagreement','colleague'])}</section><section class="candidate-page" hidden><h2>Convivência e expectativas</h2>${candidateQuestionFields(['help','injustice','roleplay','pay'])}</section><section class="candidate-page" hidden><h2>Situações no RP</h2>${candidateQuestionFields(['conflict','customer','civilian'])}</section><section class="candidate-page" hidden><h2>Declarações</h2>${candidateQuestionFields(['city_rules','mechanic_rules','conduct'])}</section><p class="auth-message" role="status"></p><div class="candidate-navigation"><button class="button secondary" id="candidate-previous" type="button">Anterior</button><button class="button" id="candidate-next" type="button">Próximo</button><button class="button" id="candidate-submit" type="submit" hidden>Enviar candidatura</button></div><button class="button secondary" id="candidate-back" type="button">Voltar ao login</button></form></section></main>`;
-      app.querySelector('#candidate-back').onclick = showLogin;
+      app.querySelector('#candidate-back').onclick = backToLogin;
       const form = app.querySelector('#candidate-form');
       const pages = [...form.querySelectorAll('.candidate-page')];
       const previous = form.querySelector('#candidate-previous');
@@ -115,11 +122,11 @@ function login() {
         try {
           await api('/candidates',{method:'POST',data:{id,name:form.elements.name.value,passport:form.elements.passport.value,discord:form.elements.discord.value,introduction:JSON.stringify({version:2,age:form.elements.age.value,answers:Object.fromEntries(candidateQuestions.map(([key]) => [key,key === 'schedule' ? `${selectedDays().join(', ')} · ${form.elements.schedule.value.trim()}` : form.elements[key].value.trim()]))})}});
           form.replaceChildren(); const text = document.createElement('p'); text.setAttribute('role','status'); text.textContent = 'Candidatura enviada! A gerência vai analisar suas informações.'; form.append(text);
-          const back = document.createElement('button'); back.type = 'button'; back.className = 'button secondary'; back.textContent = 'Voltar ao login'; back.onclick = showLogin; form.append(back);
+          const back = document.createElement('button'); back.type = 'button'; back.className = 'button secondary'; back.textContent = 'Voltar ao login'; back.onclick = backToLogin; form.append(back);
         } catch (error) { message.textContent = error instanceof TypeError ? 'Não foi possível conectar. Confira sua internet e tente novamente.' : error.message; button.disabled = false; }
       };
     }
-    showLogin();
+    if (openApplication) showApplication(); else showLogin();
   });
 }
 
@@ -439,6 +446,13 @@ function watchPasswordResets() {
 }
 
 async function start() {
+  const directApplication = new URLSearchParams(location.search).get('candidatura') === '1';
+  if (directApplication) {
+    await login(true);
+    const url = new URL(location.href);
+    url.searchParams.delete('candidatura');
+    history.replaceState(null, '', url.pathname + url.search + url.hash);
+  }
   if (location.hash.startsWith('#/definir-senha?')) {
     const raw = new URLSearchParams(location.hash.split('?')[1]).get('token');
     history.replaceState(null, '', location.pathname + location.search);
