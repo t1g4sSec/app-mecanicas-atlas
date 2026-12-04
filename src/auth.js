@@ -1,7 +1,9 @@
-import {ApiError, createApiClient} from './api.js';
+import {ApiError, createApiClient, newOperationKey} from './api.js';
 const TOKEN_KEY = 'atlas-session';
 let token = sessionStorage.getItem(TOKEN_KEY);
 let user;
+export const getCurrentUser = () => user;
+export async function refreshCurrentUser() { user = (await api('/me')).user; return user; }
 const app = document.querySelector('#app');
 
 const api = createApiClient({getToken: () => token});
@@ -121,11 +123,51 @@ function login() {
   });
 }
 
+function showPendingRoleForUser(container) {
+  const key = `atlas-role-pending-${user.id}`;
+  let pending;
+  try { pending = JSON.parse(localStorage.getItem(key) || 'null'); } catch { return; }
+  if (!pending) return;
+  const note = document.createElement('p'); note.textContent = 'Há uma mudança de cargo com resultado incerto.';
+  const status = document.createElement('p'); status.setAttribute('role','status');
+  const check = document.createElement('button'); check.type = 'button'; check.className = 'button secondary'; check.textContent = 'Consultar resultado';
+  const retry = document.createElement('button'); retry.type = 'button'; retry.className = 'button secondary'; retry.textContent = 'Repetir operação';
+  const done = () => { localStorage.removeItem(key); location.reload(); };
+  check.onclick = async () => { try { await api(`/operations/${pending.key}`); done(); } catch (error) { status.textContent = error instanceof ApiError && error.status === 404 ? 'Operação ainda não encontrada. Consulte novamente ou repita com a mesma chave.' : 'Não foi possível consultar.'; } };
+  retry.onclick = async () => { try { await api(`/users/${pending.userId}/role`, {method:'POST',data:{role:pending.role},operationKey:pending.key}); done(); } catch (error) { status.textContent = error.message || 'Não foi possível consultar.'; } };
+  container.append(note,check,retry,status);
+}
+
 async function accounts(dialog) {
   const contents = dialog.querySelector('.account-content');
-  contents.innerHTML = `<h2>Usuários</h2><p>Crie o convite e envie o link para a pessoa definir a própria senha.</p><form id="create-user"><label>Usuário<input name="username" required pattern="[a-z0-9._-]{3,32}" autocomplete="off"></label><label>Perfil<select name="role"><option value="mechanic">Mecânico</option>${user.role === 'owner' ? '<option value="manager">Gerente</option>' : ''}</select></label><button class="button" type="submit">Criar convite</button></form><p class="auth-message" role="status"></p><div class="generated-link"></div><div class="account-list"></div><h3>Recuperações de acesso</h3><div class="reset-list"></div>`;
+  contents.innerHTML = `<h2>Usuários</h2><p>Crie o convite e envie o link para a pessoa definir a própria senha. Para nomear outro dono, primeiro crie e ative a conta, depois altere o cargo.</p><form id="create-user"><label>Usuário<input name="username" required pattern="[a-z0-9._-]{3,32}" autocomplete="off"></label><label>Perfil<select name="role"><option value="mechanic">Mecânico</option><option value="assistant">Auxiliar</option>${user.role === 'owner' ? '<option value="manager">Gerente</option>' : ''}</select></label><button class="button" type="submit">Criar convite</button></form><p class="auth-message" role="status"></p><div class="generated-link"></div><div class="role-pending" hidden><p>Há uma mudança de cargo com resultado incerto.</p><button class="button secondary" type="button" data-role-check>Consultar resultado</button> <button class="button secondary" type="button" data-role-retry>Repetir operação</button></div><div class="account-list"></div><h3>Recuperações de acesso</h3><div class="reset-list"></div>`;
   const message = contents.querySelector('.auth-message');
   const list = contents.querySelector('.account-list');
+  const pendingKey = `atlas-role-pending-${user.id}`, pendingBox = contents.querySelector('.role-pending');
+  let pendingRole;
+  try { pendingRole = JSON.parse(localStorage.getItem(pendingKey) || 'null'); } catch { message.textContent = 'Não foi possível ler a operação pendente.'; return; }
+  const updatePending = () => { pendingBox.hidden = !pendingRole; };
+  const clearPending = () => { localStorage.removeItem(pendingKey); pendingRole = null; updatePending(); };
+  async function sendRole() {
+    if (!pendingRole) return;
+    const operation = pendingRole;
+    try {
+      await api(`/users/${operation.userId}/role`, {method:'POST',data:{role:operation.role},operationKey:operation.key});
+      clearPending();
+      if (operation.userId === user.id) { location.reload(); return; }
+      message.textContent = 'Cargo alterado.'; await refresh();
+    } catch (error) {
+      if (error instanceof ApiError && error.status >= 400 && error.status < 500 && ![408,429].includes(error.status)) { clearPending(); message.textContent = error.message; }
+      else message.textContent = 'Resultado incerto. Consulte ou repita a operação com a mesma chave.';
+    }
+  }
+  contents.querySelector('[data-role-retry]').onclick = sendRole;
+  contents.querySelector('[data-role-check]').onclick = async () => {
+    if (!pendingRole) return;
+    try { const own = pendingRole.userId === user.id; await api(`/operations/${pendingRole.key}`); clearPending(); if (own) { location.reload(); return; } message.textContent = 'Cargo alterado.'; await refresh(); }
+    catch (error) { message.textContent = error instanceof ApiError && error.status === 404 ? 'Operação ainda não encontrada. Consulte novamente ou repita com a mesma chave.' : 'Não foi possível consultar a operação.'; }
+  };
+  updatePending();
   function showLink(raw, type) {
     const url = new URL(location.href); url.hash = `/definir-senha?token=${raw}`;
     const output = contents.querySelector('.generated-link'); output.replaceChildren();
@@ -162,9 +204,9 @@ async function accounts(dialog) {
     for (const item of result.users) {
       const row = document.createElement('div'); row.className = 'account-row';
       const label = document.createElement('span');
-      label.textContent = `${item.username} · ${{owner:'Dono', manager:'Gerente', mechanic:'Mecânico'}[item.role]}${item.pending ? ' · Convite pendente' : item.active ? '' : ' · Desativado'}`;
+      label.textContent = `${item.username} · ${{owner:'Dono', manager:'Gerente', mechanic:'Mecânico', assistant:'Auxiliar'}[item.role]}${item.pending ? ' · Convite pendente' : item.active ? '' : ' · Desativado'}`;
       row.append(label);
-      if (item.active && ((item.role !== 'owner' && (user.role === 'owner' || item.role === 'mechanic')) || (item.role === 'owner' && item.id === user.id))) {
+      if (item.active && (user.role === 'owner' || ['mechanic','assistant'].includes(item.role))) {
         const reset = document.createElement('button'); reset.type = 'button'; reset.className = 'button secondary'; reset.textContent = 'Recuperar senha';
         reset.onclick = async () => { if (!confirm(`Iniciar recuperação de ${item.username}? O link ficará disponível em 10 minutos ou após confirmação da pessoa.`)) return; try { await api(`/users/${item.id}/reset-request`,{method:'POST'}); message.textContent = 'Solicitação registrada. Aguarde 10 minutos ou a confirmação da pessoa.'; await refreshResets(); } catch (error) { message.textContent = error.message; } };
         const actions = document.createElement('div'); actions.className = 'account-actions'; actions.append(reset);
@@ -173,8 +215,24 @@ async function accounts(dialog) {
           disable.onclick = async () => { if (!confirm(`Desativar ${item.username}?`)) return; try { await api(`/users/${item.id}/disable`,{method:'POST'}); await refresh(); } catch (error) { message.textContent = error.message; } };
           actions.append(disable);
         }
+        const roleSelect = document.createElement('select'); roleSelect.setAttribute('aria-label',`Cargo de ${item.username}`);
+        const options = user.role === 'owner' ? ['owner','manager','mechanic','assistant'] : ['mechanic','assistant'];
+        const labels = {owner:'Dono',manager:'Gerente',mechanic:'Mecânico',assistant:'Auxiliar'};
+        for (const role of options) { const option = document.createElement('option'); option.value = role; option.textContent = labels[role]; roleSelect.append(option); }
+        roleSelect.value = item.role;
+        const changeRole = document.createElement('button'); changeRole.type = 'button'; changeRole.className = 'button secondary'; changeRole.textContent = 'Alterar cargo';
+        changeRole.onclick = () => {
+          const role = roleSelect.value;
+          if (pendingRole) { message.textContent = 'Resolva primeiro a mudança de cargo pendente.'; return; }
+          if (role === item.role) { message.textContent = 'Selecione um cargo diferente.'; return; }
+          if (!confirm(`Alterar o cargo de ${item.username} de ${labels[item.role]} para ${labels[role]}?`)) return;
+          pendingRole = {userId:item.id,role,key:newOperationKey()};
+          try { localStorage.setItem(pendingKey,JSON.stringify(pendingRole)); } catch { pendingRole = null; message.textContent = 'Não foi possível guardar a operação; nada foi enviado.'; return; }
+          updatePending(); sendRole();
+        };
+        actions.append(roleSelect,changeRole);
         row.append(actions);
-      } else if (item.pending && (user.role === 'owner' || item.role === 'mechanic')) {
+      } else if (item.pending && (user.role === 'owner' || ['mechanic','assistant'].includes(item.role))) {
         const invite = document.createElement('button'); invite.type = 'button'; invite.className = 'button secondary'; invite.textContent = 'Novo convite';
         invite.onclick = async () => { try { const result = await api(`/users/${item.id}/invite`,{method:'POST'}); showLink(result.token,'convite'); } catch (error) { message.textContent = error.message; } };
         row.append(invite);
@@ -423,7 +481,7 @@ async function start() {
     if (!event.target.closest('[data-account]')) return;
     const more = document.querySelector('#more');
     if (more?.open) more.close();
-    if (['owner','manager'].includes(user.role)) accounts(dialog); else dialog.querySelector('.account-content').replaceChildren();
+    if (['owner','manager'].includes(user.role)) accounts(dialog); else { const content = dialog.querySelector('.account-content'); content.replaceChildren(); showPendingRoleForUser(content); }
     dialog.showModal();
   });
   watchPasswordResets();

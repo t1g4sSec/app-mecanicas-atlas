@@ -1,3 +1,4 @@
+import {getCurrentUser, refreshCurrentUser} from './auth.js';
 import {mountFinance} from './finance.js';
 import {mountYard} from './yard.js';
 import { rules, weapons, vehicles, modules, money, repair, loan, tow, dirtyPrice, mixedPayment } from './data.js';
@@ -47,16 +48,19 @@ const esc = (s) =>
     /[&<>"']/g,
     (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
   );
+let roleVerified = true, navigationGeneration = 0;
+const allowed = item => Boolean(item) && !((getCurrentUser()?.role === 'assistant' || !roleVerified) && (item.illegal || item.id === 'ilegal'));
 const current = () => {
   let id = location.hash.slice(2).split('?')[0] || 'consertos';
   if (id === 'garagem' || id === 'customizacoes') { state.tab = id; id = 'patio'; }
-  return modules.some((m) => m.id === id) ? id : 'consertos';
+  return modules.some((m) => m.id === id && allowed(m)) ? id : 'consertos';
 };
 const module = (id) => modules.find((m) => m.id === id);
 const discordRules = `<a class="nav-link" href="https://discord.com/channels/1573840611604168804/1576445031894483006" target="_blank" rel="noopener noreferrer">${icon('info')}<span>Regras <small>Abrir no Discord</small></span></a>`;
 const discordLinks = `<div class="nav-group">DISCORD</div><a class="nav-link" href="https://discord.gg/atlaslife" target="_blank" rel="noopener noreferrer">${icon('external-link')}<span>Atlas Life <small>Abrir convite</small></span></a><a class="nav-link" href="https://discord.gg/yQ9ZvpUX7" target="_blank" rel="noopener noreferrer">${icon('external-link')}<span>Mecânica <small>Abrir convite</small></span></a>`;
 const nav = (list) =>
   list
+    .filter(allowed)
     .map(
       (m, i) =>
         `${i === 0 || list[i - 1].group !== m.group ? `<div class="nav-group">${m.group}</div>` : ''}<a class="nav-link ${current() === m.id ? 'active' : ''}" ${current() === m.id ? 'aria-current="page"' : ''} href="#/${m.id}">${icon(m.icon)}<span>${m.name}${m.pending ? '<small>Em criação</small>' : ''}</span></a>`,
@@ -208,7 +212,7 @@ const shortcuts = [
 ];
 const isShortcut = (id) => shortcuts.some(([target]) => target === id) || Boolean(module(id)?.illegal);
 const mobileNav = (id) =>
-  `<nav class="mobile-nav" aria-label="Atalhos">${shortcuts.map(([target, label]) => {
+  `<nav class="mobile-nav" aria-label="Atalhos">${shortcuts.filter(([target]) => allowed(module(target))).map(([target, label]) => {
     const active = target === id || (target === 'ilegal' && module(id)?.illegal);
     return `<a href="#/${target}" ${active ? 'class="active"' : ''} ${target === id ? 'aria-current="page"' : ''}>${icon(module(target).icon)}<small>${label}</small></a>`;
   }).join('')}<button type="button" data-open="more" aria-haspopup="dialog" ${isShortcut(id) ? '' : 'class="active"'}>${icon('ellipsis')}<small>Mais</small></button></nav>`;
@@ -551,7 +555,19 @@ function bind(id) {
   update();
 
 }
-window.addEventListener('hashchange', render);
+window.addEventListener('hashchange', async () => {
+  const generation = ++navigationGeneration;
+  try { await refreshCurrentUser(); roleVerified = true; } catch { roleVerified = false; }
+  if (generation === navigationGeneration) render();
+});
+async function refreshVisibleRole() {
+  if (document.hidden) return;
+  const previous = getCurrentUser()?.role, verified = roleVerified, generation = ++navigationGeneration;
+  try { await refreshCurrentUser(); roleVerified = true; } catch { roleVerified = false; }
+  if (generation === navigationGeneration && (previous !== getCurrentUser()?.role || verified !== roleVerified)) render();
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshVisibleRole(); });
+setInterval(refreshVisibleRole, 30000);
 render();
 if ('serviceWorker' in navigator)
   window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
