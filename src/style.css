@@ -1033,7 +1033,8 @@ select {
 .patio-item-footer .button { min-height: 40px; }
 .patio-timer { color: var(--gold); font-variant-numeric: tabular-nums; }
 .patio-ready { color: #b9dba4; }
-.patio-list + .notice { margin-top: 12px; }
+.patio-export { margin-top: 12px; }
+.patio-export + .notice { margin-top: 12px; }
 
 .patio-sale { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; padding: 7px 10px; border-radius: 9px; font-size: 13px; }
 .patio-sale-blocked { background: #4a2928; color: #ffb5a9; }

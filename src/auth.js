@@ -1,20 +1,10 @@
-const API = 'https://atlas-rp-api.atlas-mecanica-rp.workers.dev';
+import {ApiError, createApiClient} from './api.js';
 const TOKEN_KEY = 'atlas-session';
 let token = sessionStorage.getItem(TOKEN_KEY);
 let user;
 const app = document.querySelector('#app');
 
-async function api(path, options = {}) {
-  const response = await fetch(API + path, {
-    method: options.method || 'GET',
-    headers: {...(token ? {Authorization: `Bearer ${token}`} : {}), ...(options.data ? {'Content-Type':'application/json'} : {})},
-    body: options.data ? JSON.stringify(options.data) : undefined,
-    cache: 'no-store',
-  });
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.error || 'Não foi possível concluir a operação.');
-  return data;
-}
+const api = createApiClient({getToken: () => token});
 
 
 const candidateQuestions = [
@@ -396,9 +386,18 @@ async function start() {
     history.replaceState(null, '', location.pathname + location.search);
     if (raw && /^[a-f0-9]{64}$/.test(raw)) { await usePasswordLink(raw); token = null; sessionStorage.removeItem(TOKEN_KEY); }
   }
-  if (token) {
+  while (token && !user) {
     try { user = (await api('/me')).user; }
-    catch { token = null; sessionStorage.removeItem(TOKEN_KEY); }
+    catch (error) {
+      if (error instanceof ApiError && error.status === 401) {
+        token = null; sessionStorage.removeItem(TOKEN_KEY); break;
+      }
+      app.innerHTML = `<main class="auth-page"><section class="auth-card"><h1>Conexão indisponível</h1><p>Não foi possível validar sua sessão. Confira sua conexão e tente novamente.</p><button class="button" type="button" id="retry-session">Tentar novamente</button><button class="button secondary" type="button" id="forget-session">Entrar com outra conta</button></section></main>`;
+      await new Promise(resolve => {
+        app.querySelector('#retry-session').onclick = resolve;
+        app.querySelector('#forget-session').onclick = () => { token = null; sessionStorage.removeItem(TOKEN_KEY); resolve(); };
+      });
+    }
   }
   if (!user) await login();
   await import('./main.js');

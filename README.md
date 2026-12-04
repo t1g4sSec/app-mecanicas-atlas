@@ -1,6 +1,6 @@
 # Atlas RP — Central de Utilitários
 
-Central de utilitários para o RP da Mecânica. O acesso usa contas no backend; as informações são fictícias e os cálculos permanecem no dispositivo. Os registros do pátio ainda são locais e não são compartilhados.
+Central de utilitários para o RP da Mecânica. O acesso usa contas no backend; as informações são fictícias e os cálculos permanecem no dispositivo. Os registros do pátio são compartilhados entre usuários autenticados; consertos, guincho e garagem continuam como cálculos locais.
 
 A tela de entrada permite enviar candidaturas sem conta. Dono e gerentes podem consultar e aprovar ou recusar os pedidos em **Mais → Candidatos**. Aprovação não cria conta automaticamente; a gerência precisa cadastrar o usuário separadamente.
 
@@ -16,7 +16,7 @@ No GitHub, configure Pages para usar **GitHub Actions** e envie a branch `main`.
 
 ## Manutenção
 
-Edite `src/data.js` para atualizar tarifas, percentuais e armas. Os textos e interfaces estão em `src/main.js`. As taxas de retirada do pátio ainda não foram fornecidas; não há cálculo de diária nem tabela fictícia. Customizações e mercadorias restritas continuam em criação. Empréstimos usam pagamento único e juros de 20%, 27% ou 35% para prazos de 7, 15 ou 21 dias.
+Edite `src/data.js` para atualizar tarifas, percentuais e armas. Os textos e interfaces estão em `src/main.js`. A retirada do pátio custa $ 10.000 e o valor é dividido em 30% para quem entrega e 70% para quem rebocou. O desmanche segue a mesma divisão e exige 30 minutos desde o registro no servidor. Customizações e mercadorias restritas continuam em criação. Empréstimos usam pagamento único e juros de 20%, 27% ou 35% para prazos de 7, 15 ou 21 dias.
 
 No conserto, o reparo é limitado a 6% do valor do veículo e a $ 30.000, com $ 2.000 de mão de obra à parte. O controle de dano sugere uma proporção desse limite. Barcos usam valor de referência de $ 3.000.000. Policiais e bombeiros são isentos de cobrança nos serviços indicados; doações são voluntárias. O limite de empréstimo por jogador depende de conferência manual dos demais empréstimos.
 

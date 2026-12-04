@@ -1,3 +1,4 @@
+import {mountYard} from './yard.js';
 import { rules, weapons, vehicles, modules, money, repair, loan, tow } from './data.js';
 import { icon } from './icons.js';
 const app = document.querySelector('#app');
@@ -109,7 +110,7 @@ function towing() {
 }
 function yard() {
   const tabs = [['patio', 'Pátio'], ['garagem', 'Garagem'], ['customizacoes', 'Customizações']];
-  return `<div class="tabs patio-tabs" role="tablist" aria-label="Serviços">${tabs.map(([id, label]) => `<button type="button" role="tab" id="tab-${id}" aria-controls="panel-${id}" data-tab="${id}">${label}</button>`).join('')}</div><div role="tabpanel" id="panel-patio" aria-labelledby="tab-patio" tabindex="-1">${card(`<h2>Registrar recolhimento</h2><p class="patio-help">O prazo de 30 minutos começa ao cadastrar.</p><form id="patio-form">${field('patio-vehicle', 'Veículo', '<input id="patio-vehicle" maxlength="100" required autocomplete="off" placeholder="Nome do veículo">')}${field('patio-owner', 'Proprietário', '<input id="patio-owner" maxlength="100" required autocomplete="off" placeholder="Nome do proprietário">')}<button class="button patio-submit" type="submit">Registrar veículo</button></form>`)}<div class="patio-head"><h2>Veículos no pátio</h2><button class="button secondary" type="button" id="patio-notifications">Ativar avisos</button></div><p class="patio-help" id="patio-notification-status"></p><div id="patio-list" class="patio-list"></div>${notice('Registre o recolhimento no canal de serviços. Os dados ficam neste dispositivo.')}</div><div role="tabpanel" id="panel-garagem" aria-labelledby="tab-garagem" tabindex="-1">${garage()}</div><div role="tabpanel" id="panel-customizacoes" aria-labelledby="tab-customizacoes" tabindex="-1"><div class="empty">${icon('spray-can')}<h2>Customizações em criação</h2><p>Os serviços e valores ainda estão sendo definidos.</p></div></div>`;
+  return `<div class="tabs patio-tabs" role="tablist" aria-label="Serviços">${tabs.map(([id, label]) => `<button type="button" role="tab" id="tab-${id}" aria-controls="panel-${id}" data-tab="${id}">${label}</button>`).join('')}</div><div role="tabpanel" id="panel-patio" aria-labelledby="tab-patio" tabindex="-1"><div id="yard-shared"></div></div><div role="tabpanel" id="panel-garagem" aria-labelledby="tab-garagem" tabindex="-1">${garage()}</div><div role="tabpanel" id="panel-customizacoes" aria-labelledby="tab-customizacoes" tabindex="-1"><div class="empty">${icon('spray-can')}<h2>Customizações em criação</h2><p>Os serviços e valores ainda estão sendo definidos.</p></div></div>`;
 }
 function garage() {
   return calculator(
@@ -266,66 +267,12 @@ ${m.illegal ? `<p class="illegal">${icon('triangle-alert')}<span>RP fora da lei:
 <main class="screen ${id === 'consertos' ? 'repair-screen' : id === 'guincho' ? 'towing-screen' : ''}">${screens[id] ? screens[id]() : pending(id)}</main>
 <div class="toast" role="status"></div>
 ${hasTotal(id) ? totalBar() : ''}${mobileNav(id)}</div>
-${id === 'patio' ? sheet('patio-confirm', 'Concluir registro?', '<p id="patio-confirm-text"></p><div class="patio-confirm-actions"><button class="button secondary" type="button" data-close>Cancelar</button><button class="button" type="button" id="patio-confirm-submit">Concluir</button></div>') : ''}${sheet('more', 'Mais', `<nav aria-label="Mais ferramentas"><button class="nav-link account-nav-button" type="button" data-candidates hidden>${icon('user')}<span>Candidatos</span></button><button class="nav-link account-nav-button" type="button" data-account>${icon('user')}<span>Minha conta</span></button>${nav(modules.filter((item) => !isShortcut(item.id)))}${discordRules}${discordLinks}</nav>${installControl()}`)}${hasTotal(id) ? sheet('details', 'Detalhes do cálculo', '<div class="result"></div>') : ''}${ruleSheets[id] ? sheet('rules', `Regras: ${m.name}`, ruleSheets[id]()) : ''}`;
+${sheet('more', 'Mais', `<nav aria-label="Mais ferramentas"><button class="nav-link account-nav-button" type="button" data-candidates hidden>${icon('user')}<span>Candidatos</span></button><button class="nav-link account-nav-button" type="button" data-account>${icon('user')}<span>Minha conta</span></button>${nav(modules.filter((item) => !isShortcut(item.id)))}${discordRules}${discordLinks}</nav>${installControl()}`)}${hasTotal(id) ? sheet('details', 'Detalhes do cálculo', '<div class="result"></div>') : ''}${ruleSheets[id] ? sheet('rules', `Regras: ${m.name}`, ruleSheets[id]()) : ''}`;
   restoreCalculation(id);
   bind(id);
-  patioTick();
   updateInstallControls();
   syncKeyboard();
 }
-const patioKey = 'atlas-patio-v1';
-function patioRead() {
-  try { const data = JSON.parse(localStorage.getItem(patioKey) || '[]'); return Array.isArray(data) ? data : []; }
-  catch { return []; }
-}
-function patioSave(items) {
-  try { localStorage.setItem(patioKey, JSON.stringify(items)); return true; }
-  catch { return false; }
-}
-function patioTick() {
-  const now = Date.now();
-  const items = patioRead();
-  for (const item of items) {
-    if (!item.notified && item.createdAt + rules.impoundMinutes * 60000 <= now && 'Notification' in window && Notification.permission === 'granted') {
-      item.notified = true;
-      if (patioSave(items)) {
-        const title = 'Prazo do pátio concluído';
-        const options = { body: `${item.vehicle} · ${item.owner}: já pode seguir para o desmanche.`, tag: `patio-${item.id}`, icon: './icon-192.png' };
-        if ('serviceWorker' in navigator) navigator.serviceWorker.ready.then((registration) => registration.showNotification(title, options)).catch(() => {});
-        else { try { new Notification(title, options); } catch {} }
-      }
-    }
-  }
-  const readyCount = items.filter((item) => item.createdAt + rules.impoundMinutes * 60000 <= now).length;
-  document.querySelectorAll('a[href="#/patio"]').forEach((link) => {
-    let badge = link.querySelector('.patio-badge');
-    if (!readyCount) { badge?.remove(); link.removeAttribute('aria-label'); return; }
-    if (!badge) { badge = document.createElement('span'); badge.className = 'patio-badge'; badge.setAttribute('aria-hidden', 'true'); link.append(badge); }
-    badge.textContent = readyCount > 99 ? '99+' : String(readyCount);
-    link.setAttribute('aria-label', `Pátio, ${readyCount} ${readyCount === 1 ? 'veículo liberado' : 'veículos liberados'}`);
-  });
-  const container = document.querySelector('#patio-list');
-  if (!container) return;
-  if (!items.length) { if (container.dataset.signature !== 'empty') container.innerHTML = '<p class="patio-empty">Nenhum veículo registrado no pátio.</p>'; container.dataset.signature = 'empty'; return; }
-  const signature = items.map((item) => `${item.id}:${item.createdAt + rules.impoundMinutes * 60000 <= now}`).join('|');
-  if (container.dataset.signature === signature && container.querySelectorAll('.patio-item').length === items.length) {
-    items.forEach((item, i) => {
-      const remaining = Math.max(0, Math.ceil((item.createdAt + rules.impoundMinutes * 60000 - now) / 1000));
-      const timer = container.querySelectorAll('.patio-item')[i].querySelector('.patio-timer');
-      if (timer) timer.textContent = `Faltam ${String(Math.floor(remaining / 60)).padStart(2, '0')}:${String(remaining % 60).padStart(2, '0')}`;
-    });
-    return;
-  }
-  container.dataset.signature = signature;
-  container.innerHTML = items.map((item) => {
-    const remaining = Math.max(0, Math.ceil((item.createdAt + rules.impoundMinutes * 60000 - now) / 1000));
-    const time = `${String(Math.floor(remaining / 60)).padStart(2, '0')}:${String(remaining % 60).padStart(2, '0')}`;
-    return `<article class="card patio-item"><div><strong>${esc(item.vehicle)}</strong><span>Proprietário: ${esc(item.owner)}</span><small>Registrado em ${esc(new Date(item.createdAt).toLocaleString('pt-BR'))}</small></div><div class="patio-sale ${remaining ? 'patio-sale-blocked' : 'patio-sale-allowed'}"><span>Venda</span><strong>${remaining ? 'Proibida' : 'Autorizada'}</strong></div><div class="patio-item-footer"><strong class="${remaining ? 'patio-timer' : 'patio-ready'}">${remaining ? `Faltam ${time}` : 'Prazo concluído'}</strong><button class="button secondary" type="button" data-patio-complete="${esc(item.id)}">Concluir</button></div></article>`;
-  }).join('');
-}
-setInterval(patioTick, 1000);
-window.addEventListener('storage', (event) => { if (event.key === patioKey) patioTick(); });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) patioTick(); });
 let toastTimer;
 function toast(text) {
   const element = document.querySelector('.toast');
@@ -353,48 +300,7 @@ function bind(id) {
     render();
     toast('Cálculo limpo.');
   });
-  if (id === 'patio') {
-    const form = document.querySelector('#patio-form');
-    const list = document.querySelector('#patio-list');
-    const notifications = document.querySelector('#patio-notifications');
-    const status = document.querySelector('#patio-notification-status');
-    const updateNotificationStatus = () => {
-      const supported = 'Notification' in window && 'serviceWorker' in navigator;
-      notifications.hidden = !supported || Notification.permission !== 'default';
-      status.textContent = !supported ? 'Este navegador não oferece avisos. Consulte o contador no app.' : Notification.permission === 'granted' ? 'Avisos ativados enquanto o app estiver aberto. Confira o contador ao retornar.' : Notification.permission === 'denied' ? 'Avisos bloqueados no navegador. Consulte o contador no app.' : 'Ative os avisos para receber um lembrete enquanto o app estiver aberto.';
-    };
-    notifications.addEventListener('click', async () => {
-      try { await Notification.requestPermission(); } catch {} updateNotificationStatus(); patioTick();
-    });
-    form.addEventListener('submit', (event) => {
-      event.preventDefault();
-      const vehicle = form.querySelector('#patio-vehicle').value.trim();
-      const owner = form.querySelector('#patio-owner').value.trim();
-      if (!vehicle || !owner) { toast('Informe o veículo e o proprietário.'); return; }
-      const items = patioRead();
-      items.push({ id: crypto.randomUUID(), vehicle, owner, createdAt: Date.now(), notified: false });
-      if (!patioSave(items)) { toast('Não foi possível salvar neste dispositivo.'); return; }
-      form.reset(); patioTick(); toast('Veículo registrado no pátio.');
-    });
-    let pendingId = null;
-    const confirmDialog = document.querySelector('#patio-confirm');
-    list.addEventListener('click', (event) => {
-      const button = event.target.closest('[data-patio-complete]');
-      if (!button) return;
-      const item = patioRead().find((entry) => entry.id === button.dataset.patioComplete);
-      if (!item) { patioTick(); return; }
-      pendingId = item.id;
-      document.querySelector('#patio-confirm-text').textContent = `Concluir o registro de ${item.vehicle}, de ${item.owner}?`;
-      confirmDialog.showModal();
-    });
-    document.querySelector('#patio-confirm-submit').addEventListener('click', () => {
-      if (!pendingId) return;
-      const items = patioRead().filter((item) => item.id !== pendingId);
-      if (!patioSave(items)) { toast('Não foi possível concluir o registro.'); return; }
-      pendingId = null; confirmDialog.close(); patioTick(); toast('Registro concluído.');
-    });
-    updateNotificationStatus(); patioTick();
-  }
+  if (id === 'patio') mountYard(document.querySelector('#yard-shared'));
   const tabs = [...document.querySelectorAll('[data-tab]')];
   const selectTab = (tab) => {
     state.tab = tab;
