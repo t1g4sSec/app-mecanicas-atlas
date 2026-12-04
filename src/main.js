@@ -1,5 +1,6 @@
+import {mountFinance} from './finance.js';
 import {mountYard} from './yard.js';
-import { rules, weapons, vehicles, modules, money, repair, loan, tow } from './data.js';
+import { rules, weapons, vehicles, modules, money, repair, loan, tow, dirtyPrice, mixedPayment } from './data.js';
 import { icon } from './icons.js';
 const app = document.querySelector('#app');
 const state = { tab: 'patio' };
@@ -124,6 +125,7 @@ function garage() {
       ) + notice('Policiais e bombeiros são isentos de cobrança. Doações são voluntárias.'),
   );
 }
+const paymentFields = () => `<fieldset class="field"><legend>Simular pagamento combinado</legend><p>Preencha os valores pagos para ver quanto falta.</p>${moneyField('paid-clean', 'Dinheiro limpo', 'min="0" step="0.01"')}${moneyField('paid-dirty', 'Dinheiro sujo', 'min="0" step="0.01"')}<p id="payment-status" role="status"></p></fieldset>`;
 function loans() {
   const days = Object.keys(rules.loanTerms).map(Number);
   return calculator(
@@ -135,12 +137,12 @@ function loans() {
         )
         .join(
           '',
-        )}</div></fieldset>`,
+        )}</div></fieldset>${paymentFields()}`,
     ),
   );
 }
 function arms() {
-  return calculator(card(`<fieldset class="field"><legend>Operação</legend><div class="weapon-modes"><label><input type="radio" name="weapon-mode" value="buy" checked><span>Comprar</span></label><label><input type="radio" name="weapon-mode" value="sell"><span>Vender</span></label></div></fieldset><div class="weapon-negotiation" id="lot-negotiation"><label for="lot-rate">Valor do lote <strong id="lot-price">Selecione as armas</strong></label><input type="range" id="lot-rate" min="0" max="100" step="1" value="50" disabled aria-label="Ajustar valor do lote entre mínimo e máximo"><div class="damage-scale"><span id="lot-min">Mínimo: —</span><span id="lot-max">Máximo: —</span></div></div><div class="weapon-list">${weapons.map((w, i) => `<div class="weapon-item"><div class="weapon-row"><div><strong>${esc(w.name)}</strong><small class="weapon-price" data-weapon-price="${i}"></small>${w.provisional ? '<small>Faixa de compra provisória</small>' : ''}</div><div class="weapon-stepper"><button type="button" data-weapon-step="-1" data-index="${i}" aria-label="Diminuir quantidade de ${esc(w.name)}">${icon('minus')}</button><input type="number" inputmode="numeric" min="0" max="${rules.weaponLimit}" value="0" data-weapon-quantity="${i}" aria-label="Quantidade de ${esc(w.name)}"><button type="button" data-weapon-step="1" data-index="${i}" aria-label="Aumentar quantidade de ${esc(w.name)}">${icon('plus')}</button></div></div></div>`).join('')}</div>${formNote()}`));
+  return calculator(card(`<fieldset class="field"><legend>Operação</legend><div class="weapon-modes"><label><input type="radio" name="weapon-mode" value="buy" checked><span>Comprar</span></label><label><input type="radio" name="weapon-mode" value="sell"><span>Vender</span></label></div></fieldset><div class="weapon-negotiation" id="lot-negotiation"><label for="lot-rate">Valor do lote <strong id="lot-price">Selecione as armas</strong></label><input type="range" id="lot-rate" min="0" max="100" step="1" value="50" disabled aria-label="Ajustar valor do lote entre mínimo e máximo"><div class="damage-scale"><span id="lot-min">Mínimo: —</span><span id="lot-max">Máximo: —</span></div></div><div class="weapon-list">${weapons.map((w, i) => `<div class="weapon-item"><div class="weapon-row"><div><strong>${esc(w.name)}</strong><small class="weapon-price" data-weapon-price="${i}"></small>${w.provisional ? '<small>Faixa de compra provisória</small>' : ''}</div><div class="weapon-stepper"><button type="button" data-weapon-step="-1" data-index="${i}" aria-label="Diminuir quantidade de ${esc(w.name)}">${icon('minus')}</button><input type="number" inputmode="numeric" min="0" max="${rules.weaponLimit}" value="0" data-weapon-quantity="${i}" aria-label="Quantidade de ${esc(w.name)}"><button type="button" data-weapon-step="1" data-index="${i}" aria-label="Aumentar quantidade de ${esc(w.name)}">${icon('plus')}</button></div></div></div>`).join('')}</div>${formNote()}${paymentFields()}`));
 }
 function pending(id) {
   return `<div class="empty">${icon(module(id).icon)}<h2>Este módulo está em desenvolvimento</h2><p>${id === 'mercadorias' ? 'A atividade ainda não está disponível. Até segunda ordem, nenhuma negociação de mercadorias restritas está autorizada pela Mecânica; aguardamos procedimentos e liberação pela Prefeitura.' : 'Os administradores ainda estão definindo os serviços e valores.'}</p></div>`;
@@ -189,6 +191,7 @@ function illegalActivities() {
 }
 const screens = {
   sobre: () => card('<p>Olá, este app foi construído por mim, t1g4s, para usarmos na mecânica do Atlas Life RP. Vale lembrar que sou engenheiro de infraestrutura, e front-end não é meu forte. Porém, tentei fazer algo para melhorar o dia a dia de todos. Espero que gostem!</p>'),
+  financeiro: () => '<div id="finance-root"></div>',
   ilegal: illegalActivities,
   consertos: repairs,
   guincho: towing,
@@ -300,6 +303,7 @@ function bind(id) {
     render();
     toast('Cálculo limpo.');
   });
+  if (id === 'financeiro') mountFinance(document.querySelector('#finance-root'));
   if (id === 'patio') mountYard(document.querySelector('#yard-shared'));
   const tabs = [...document.querySelectorAll('[data-tab]')];
   const selectTab = (tab) => {
@@ -351,6 +355,17 @@ function bind(id) {
     summary =
       `ATLAS RP — ${mTitle()}\n\n` + rows.map(([a, b]) => `${a}: ${b}`).join('\n') + `\n${label}: ${total}`;
     showTotal(label, total);
+  };
+  const updatePayment = total => {
+    const status = document.querySelector('#payment-status');
+    if (!status) return;
+    const clean = val('paid-clean'), dirty = val('paid-dirty');
+    const inputs = ['paid-clean','paid-dirty'].map(key => document.getElementById(key));
+    if (inputs.some(input => input.validity.badInput || !input.validity.valid) || !Number.isFinite(clean) || !Number.isFinite(dirty) || clean < 0 || dirty < 0) { status.textContent = 'Informe valores válidos.'; return; }
+    try {
+      const result = mixedPayment(Math.round(total * 100), Math.round(clean * 100), Math.round(dirty * 100));
+      status.textContent = result.overpaid ? 'O valor informado excede o total.' : `Faltam ${money(result.remainingClean / 100)} limpos ou ${money(result.remainingDirty / 100)} sujos.`;
+    } catch { status.textContent = 'Informe valores válidos.'; }
   };
   const mTitle = () => module(id).name.toUpperCase();
   const stepButtons = document.querySelectorAll('[data-step]');
@@ -456,7 +471,8 @@ function bind(id) {
           [`Funcionário (${Math.round((rules.loanTerms[d] - rules.loanShop) * 100)}%)`, money(r.worker)],
           ['Retorno ao baú', money(r.chest)],
         ];
-      output(rows, money(r.total), 'Total a receber');
+      updatePayment(r.total);
+      output(rows, `${money(r.total)} (${money(dirtyPrice(r.total))} sujo)`, 'Total a receber');
     }
     if (id === 'armas') {
       const mode = document.querySelector('[name="weapon-mode"]:checked').value;
@@ -492,7 +508,8 @@ function bind(id) {
       note(`${count} de ${rules.weaponLimit} armas por negociação.`);
       const selected = weapons.flatMap((weapon, i) => quantities[i] ? [[`${weapon.name} × ${quantities[i]} · ${money(unitPrice(weapon, i))} cada`, money(quantities[i] * unitPrice(weapon, i))]] : []);
       const total = weapons.reduce((sum, weapon, i) => sum + (quantities[i] ? quantities[i] * unitPrice(weapon, i) : 0), 0);
-      output(selected, money(total), mode === 'buy' ? 'Total da compra' : 'Total da venda');
+      updatePayment(total);
+      output(selected, `${money(total)} (${money(dirtyPrice(total))} sujo)`, mode === 'buy' ? 'Total da compra' : 'Total da venda');
     }
   }
   const vehiclePicker = document.querySelector('#vehicle-picker');

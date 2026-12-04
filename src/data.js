@@ -31,6 +31,7 @@ export const modules=[
 {id:'ilegal',name:'Ilegal',icon:'triangle-alert',group:'OUTRAS ATIVIDADES',desc:'Atividades fora da lei no RP.'},
 {id:'consertos',name:'Consertos',icon:'wrench',group:'OFICINA',desc:'Limites e orçamento de reparos.'},
 {id:'guincho',name:'Guincho',icon:'truck',group:'OFICINA',desc:'Deslocamentos e reboques.'},
+{id:'financeiro',name:'Financeiro',icon:'hand-coins',group:'OFICINA',desc:'Baú mecânica: saldos e histórico.'},
 {id:'patio',name:'Pátio',icon:'warehouse',group:'OFICINA',desc:'Veículos recolhidos e garagem.'},
 {id:'emprestimos',name:'Empréstimos',icon:'hand-coins',group:'OUTRAS ATIVIDADES',desc:'Simulação de empréstimos no RP.',illegal:true},
 {id:'armas',name:'Armas curtas',icon:'crosshair',group:'OUTRAS ATIVIDADES',desc:'Tabela e divisão de vendas.',illegal:true},
@@ -40,3 +41,13 @@ export const money=n=>'$ '+Number(n).toLocaleString('pt-BR',{maximumFractionDigi
 export function repair(market,proposed,exempt=false){const limit=Math.min(market*rules.repairRate,rules.repairCap);return {limit,total:exempt?0:Math.min(proposed,limit)+rules.repairLabor,capped:market*rules.repairRate>rules.repairCap}}
 export function loan(value,days=7){const rate=rules.loanTerms[days]; if (rate === undefined) throw new RangeError('Prazo inválido'); return {interest:value*rate,total:value*(1+rate),shop:value*rules.loanShop,worker:value*rate-value*rules.loanShop,chest:value*(1+rules.loanShop)}}
 export function tow(km,withTow=false){const rate=km>5&&!withTow?rules.heliPerKm:rules.towPerKm,distance=Math.round(km*rate),extra=withTow?rules.towExtra:0;return {rate,distance,extra,total:rules.towCall+distance+extra}}
+
+// Preço em dinheiro sujo, arredondado ao centavo após o acréscimo de 25%.
+export const dirtyPrice = value => Math.round(Math.round(value * 100) * 125 / 100) / 100;
+
+// Valores em centavos: dinheiro sujo representa 80% do seu valor em limpo.
+export function mixedPayment(priceCents, cleanCents, dirtyCents) {
+  if (![priceCents, cleanCents, dirtyCents].every(n => Number.isSafeInteger(n) && n >= 0 && n <= 100000000000)) throw new RangeError('Valor inválido');
+  const remaining = priceCents * 125 - cleanCents * 125 - dirtyCents * 100;
+  return {remainingClean:Math.max(0,Math.round(remaining / 125)),remainingDirty:Math.max(0,Math.round(remaining / 100)),overpaid:remaining < -62};
+}

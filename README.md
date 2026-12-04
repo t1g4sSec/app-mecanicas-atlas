@@ -1,10 +1,12 @@
 # Atlas RP — Central de Utilitários
 
-Central de utilitários para o RP da Mecânica. O acesso usa contas no backend; as informações são fictícias e os cálculos permanecem no dispositivo. Os registros do pátio são compartilhados entre usuários autenticados; consertos, guincho e garagem continuam como cálculos locais.
+Central de utilitários para o RP da Mecânica. O acesso usa contas no backend; as informações são fictícias e os cálculos permanecem no dispositivo. O financeiro e os registros do pátio são compartilhados entre usuários autenticados; consertos, guincho e garagem continuam como cálculos locais.
 
 A tela de entrada permite enviar candidaturas sem conta. Dono e gerentes podem consultar e aprovar ou recusar os pedidos em **Mais → Candidatos**. Aprovação não cria conta automaticamente; a gerência precisa cadastrar o usuário separadamente.
 
 Em **Minha conta → Usuários**, a gerência cria convites de uso único para a própria pessoa definir sua senha. Para recuperar o acesso, a gerência registra o pedido e aguarda dez minutos ou confirmação da pessoa antes de gerar o link; a pessoa pode recusar e invalidá-lo antes do uso. Os links expiram em 24 horas. Os avisos aparecem no login e enquanto o app está aberto; não há notificação push com o app fechado. O dono pode alterar a própria senha conectado, mas recuperar seu acesso sem sessão exige intervenção administrativa no D1.
+
+O Baú mecânica acompanha separadamente dinheiro limpo e sujo. A gerência registra entradas, saídas e lavagem; usuários consultam os saldos. As calculadoras ilícitas exibem o equivalente em sujo com acréscimo de 25%.
 
 ## Desenvolvimento
 
