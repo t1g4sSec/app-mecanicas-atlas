@@ -1,6 +1,7 @@
 import {getCurrentUser, refreshCurrentUser} from './auth.js';
 import {mountFinance} from './finance.js';
 import {mountYard} from './yard.js';
+import {mountWeapons} from './weapons.js';
 import { rules, weapons, vehicles, modules, money, repair, loan, tow, dirtyPrice, mixedPayment } from './data.js';
 import { icon } from './icons.js';
 const app = document.querySelector('#app');
@@ -129,7 +130,7 @@ function garage() {
       ) + notice('Policiais e bombeiros são isentos de cobrança. Doações são voluntárias.'),
   );
 }
-const paymentFields = () => `<fieldset class="field"><legend>Simular pagamento combinado</legend><p>Preencha os valores pagos para ver quanto falta.</p>${moneyField('paid-clean', 'Dinheiro limpo', 'min="0" step="0.01"')}${moneyField('paid-dirty', 'Dinheiro sujo', 'min="0" step="0.01"')}<p id="payment-status" role="status"></p></fieldset>`;
+const paymentFields = (actual = false) => `<fieldset class="field"><legend>${actual ? "Pagamento" : "Simular pagamento combinado"}</legend><p>Preencha os valores pagos para ver quanto falta.</p>${moneyField('paid-clean', 'Dinheiro limpo', 'min="0" step="0.01"')}${moneyField('paid-dirty', 'Dinheiro sujo', 'min="0" step="0.01"')}<p id="payment-status" role="status"></p></fieldset>`;
 function loans() {
   const days = Object.keys(rules.loanTerms).map(Number);
   return calculator(
@@ -146,7 +147,7 @@ function loans() {
   );
 }
 function arms() {
-  return calculator(card(`<fieldset class="field"><legend>Operação</legend><div class="weapon-modes"><label><input type="radio" name="weapon-mode" value="buy" checked><span>Comprar</span></label><label><input type="radio" name="weapon-mode" value="sell"><span>Vender</span></label></div></fieldset><div class="weapon-negotiation" id="lot-negotiation"><label for="lot-rate">Valor do lote <strong id="lot-price">Selecione as armas</strong></label><input type="range" id="lot-rate" min="0" max="100" step="1" value="50" disabled aria-label="Ajustar valor do lote entre mínimo e máximo"><div class="damage-scale"><span id="lot-min">Mínimo: —</span><span id="lot-max">Máximo: —</span></div></div><div class="weapon-list">${weapons.map((w, i) => `<div class="weapon-item"><div class="weapon-row"><div><strong>${esc(w.name)}</strong><small class="weapon-price" data-weapon-price="${i}"></small>${w.provisional ? '<small>Faixa de compra provisória</small>' : ''}</div><div class="weapon-stepper"><button type="button" data-weapon-step="-1" data-index="${i}" aria-label="Diminuir quantidade de ${esc(w.name)}">${icon('minus')}</button><input type="number" inputmode="numeric" min="0" max="${rules.weaponLimit}" value="0" data-weapon-quantity="${i}" aria-label="Quantidade de ${esc(w.name)}"><button type="button" data-weapon-step="1" data-index="${i}" aria-label="Aumentar quantidade de ${esc(w.name)}">${icon('plus')}</button></div></div></div>`).join('')}</div>${formNote()}${paymentFields()}`));
+  return calculator(card(`<fieldset class="field"><legend>Operação</legend><div class="weapon-modes"><label><input type="radio" name="weapon-mode" value="buy" checked><span>Comprar</span></label><label><input type="radio" name="weapon-mode" value="sell"><span>Vender</span></label></div></fieldset><div class="weapon-negotiation" id="lot-negotiation"><label for="lot-rate">Valor do lote <strong id="lot-price">Selecione as armas</strong></label><input type="range" id="lot-rate" min="0" max="100" step="1" value="50" disabled aria-label="Ajustar valor do lote entre mínimo e máximo"><div class="damage-scale"><span id="lot-min">Mínimo: —</span><span id="lot-max">Máximo: —</span></div></div><div class="weapon-list">${weapons.map((w, i) => `<div class="weapon-item"><div class="weapon-row"><div><strong>${esc(w.name)}</strong><small class="weapon-price" data-weapon-price="${i}"></small>${w.provisional ? '<small>Faixa de compra provisória</small>' : ''}</div><div class="weapon-stepper"><button type="button" data-weapon-step="-1" data-index="${i}" aria-label="Diminuir quantidade de ${esc(w.name)}">${icon('minus')}</button><input type="number" inputmode="numeric" min="0" max="${rules.weaponLimit}" value="0" data-weapon-quantity="${i}" aria-label="Quantidade de ${esc(w.name)}"><button type="button" data-weapon-step="1" data-index="${i}" aria-label="Aumentar quantidade de ${esc(w.name)}">${icon('plus')}</button></div></div></div>`).join('')}</div>${formNote()}${paymentFields(true)}`)) + '<div id="weapons-shared"></div>';
 }
 function pending(id) {
   return `<div class="empty">${icon(module(id).icon)}<h2>Este módulo está em desenvolvimento</h2><p>${id === 'mercadorias' ? 'A atividade ainda não está disponível. Até segunda ordem, nenhuma negociação de mercadorias restritas está autorizada pela Mecânica; aguardamos procedimentos e liberação pela Prefeitura.' : 'Os administradores ainda estão definindo os serviços e valores.'}</p></div>`;
@@ -309,6 +310,7 @@ function bind(id) {
   });
   if (id === 'financeiro') mountFinance(document.querySelector('#finance-root'));
   if (id === 'patio') mountYard(document.querySelector('#yard-shared'));
+  if (id === 'armas') mountWeapons(document.querySelector('#weapons-shared'));
   const tabs = [...document.querySelectorAll('[data-tab]')];
   const selectTab = (tab) => {
     state.tab = tab;
@@ -512,6 +514,12 @@ function bind(id) {
       note(`${count} de ${rules.weaponLimit} armas por negociação.`);
       const selected = weapons.flatMap((weapon, i) => quantities[i] ? [[`${weapon.name} × ${quantities[i]} · ${money(unitPrice(weapon, i))} cada`, money(quantities[i] * unitPrice(weapon, i))]] : []);
       const total = weapons.reduce((sum, weapon, i) => sum + (quantities[i] ? quantities[i] * unitPrice(weapon, i) : 0), 0);
+      if (mode === 'sell') {
+        const reference = weapons.reduce((sum, weapon, i) => sum + (quantities[i] || 0) * weapon.buyMax, 0);
+        const profit = Math.round((total - reference) * 100) / 100;
+        const worker = Math.round(profit * rules.weaponWorker * 100) / 100;
+        selected.push(['Referência: máximo de compra', money(reference)], ['Excedente da venda', money(profit)], ['Oficina (10% do excedente)', money(Math.round((profit - worker) * 100) / 100)], ['Mecânico (90% do excedente)', money(worker)]);
+      }
       updatePayment(total);
       output(selected, `${money(total)} (${money(dirtyPrice(total))} sujo)`, mode === 'buy' ? 'Total da compra' : 'Total da venda');
     }
