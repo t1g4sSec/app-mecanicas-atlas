@@ -27,6 +27,20 @@ test('auxiliar acessa serviços legais e não vê as calculadoras ilícitas', as
   await page.getByRole('heading',{name:'Consertos',exact:true}).waitFor();
   await page.evaluate(() => {location.hash = '#/guincho';});
   await page.getByRole('heading',{name:'Guincho',exact:true}).waitFor();
+  await page.evaluate(() => {location.hash = '#/customizacoes';});
+  await page.getByRole('heading',{name:'Customizações',exact:true}).waitFor();
+  const turbo = page.locator('#panel-customizacoes .line').filter({hasText:'Turbo'});
+  assert.match(await turbo.textContent(),/320\.000/);
+  assert.match(await turbo.textContent(),/352\.000/);
+  await page.getByText('Valores propostos; peças ainda indisponíveis no servidor.').waitFor();
+  await page.getByLabel(/Turbo/).check();
+  await page.getByLabel(/Pintura/).check();
+  assert.match(await page.locator('#customization-quote').textContent(),/369\.000/);
+  assert.match(await page.locator('#customization-quote').textContent(),/2\.000/);
+  await page.evaluate(() => {location.hash = '#/itens-legais';});
+  await page.getByRole('heading',{name:'Itens legais',level:1,exact:true}).waitFor();
+  await page.getByText('O mecânico compra com dinheiro próprio e recebe o valor integral da venda.',{exact:false}).waitFor();
+  assert.match(await page.locator('.line').filter({hasText:'Galão de gasolina'}).textContent(),/10\.000/);
 });
 
 test('dono altera cargo após revisão e a lista reflete a mudança', async t => {

@@ -1,6 +1,6 @@
 // Valores e regras fornecidos nos textos da Mecânica. Atualize aqui quando mudarem.
 // Guincho (taxa fixa + km de todo o percurso + reboque): valores definidos pela Mecânica em 01/12/2026.
-export const rules={repairRate:.06,repairLabor:2000,repairCap:30000,towCall:3000,towPerKm:500,heliPerKm:750,towExtra:2000,garage:2000,loanMax:500000,loanTerms:{7:.20,15:.27,21:.35},loanShop:.05,weaponLimit:20,weaponShop:.10,weaponWorker:.90,impoundMinutes:30};
+export const rules={repairRate:.06,repairLabor:2000,repairCap:30000,towCall:3000,towPerKm:1300,heliPerKm:1000,towExtra:2000,garage:2000,loanMax:500000,loanTerms:{7:.20,15:.27,21:.35},loanShop:.05,weaponLimit:20,weaponShop:.10,weaponWorker:.90,impoundMinutes:30};
 export const weapons=[{name:'Makarov',buyMin:5000,buyMax:8000,sellMin:9000,sellMax:15000},{name:'M9',buyMin:8000,buyMax:12000,sellMin:12000,sellMax:20000},{name:'Revólver',buyMin:15000,buyMax:17000,sellMin:18000,sellMax:25000},{name:'Pistola .45',buyMin:10000,buyMax:15000,sellMin:16000,sellMax:23000,provisional:true},{name:'MP5',buyMin:20000,buyMax:27000,sellMin:28000,sellMax:39000}];
 // Variantes que diferem apenas na cor compartilham o mesmo preço.
 export const vehicles=[
@@ -31,6 +31,7 @@ export const modules=[
 {id:'ilegal',name:'Ilegal',icon:'triangle-alert',group:'OUTRAS ATIVIDADES',desc:'Atividades fora da lei no RP.'},
 {id:'consertos',name:'Consertos',icon:'wrench',group:'OFICINA',desc:'Limites e orçamento de reparos.'},
 {id:'guincho',name:'Guincho',icon:'truck',group:'OFICINA',desc:'Deslocamentos e reboques.'},
+{id:'itens-legais',name:'Itens legais',icon:'package',group:'OFICINA',desc:'Tabela de compra e venda.'},
 {id:'financeiro',name:'Financeiro',icon:'hand-coins',group:'OFICINA',desc:'Baú mecânica: saldos e histórico.'},
 {id:'patio',name:'Pátio',icon:'warehouse',group:'OFICINA',desc:'Veículos recolhidos e garagem.'},
 {id:'emprestimos',name:'Empréstimos',icon:'hand-coins',group:'OUTRAS ATIVIDADES',desc:'Contratos, parcelas e saldo.',illegal:true},

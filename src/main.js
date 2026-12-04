@@ -3,6 +3,7 @@ import {mountFinance} from './finance.js';
 import {mountYard} from './yard.js';
 import {mountWeapons} from './weapons.js';
 import {mountLoans} from './loans.js';
+import {customizations, futureCustomizations, legalItems, customizationQuote} from './customizations.js';
 import { rules, weapons, vehicles, modules, money, repair, loan, tow, dirtyPrice, mixedPayment } from './data.js';
 import { icon } from './icons.js';
 const app = document.querySelector('#app');
@@ -117,7 +118,17 @@ function towing() {
 }
 function yard() {
   const tabs = [['patio', 'Pátio'], ['garagem', 'Garagem'], ['customizacoes', 'Customizações']];
-  return `<div class="tabs patio-tabs" role="tablist" aria-label="Serviços">${tabs.map(([id, label]) => `<button type="button" role="tab" id="tab-${id}" aria-controls="panel-${id}" data-tab="${id}">${label}</button>`).join('')}</div><div role="tabpanel" id="panel-patio" aria-labelledby="tab-patio" tabindex="-1"><div id="yard-shared"></div></div><div role="tabpanel" id="panel-garagem" aria-labelledby="tab-garagem" tabindex="-1">${garage()}</div><div role="tabpanel" id="panel-customizacoes" aria-labelledby="tab-customizacoes" tabindex="-1"><div class="empty">${icon('spray-can')}<h2>Customizações em criação</h2><p>Os serviços e valores ainda estão sendo definidos.</p></div></div>`;
+  return `<div class="tabs patio-tabs" role="tablist" aria-label="Serviços">${tabs.map(([id, label]) => `<button type="button" role="tab" id="tab-${id}" aria-controls="panel-${id}" data-tab="${id}">${label}</button>`).join('')}</div><div role="tabpanel" id="panel-patio" aria-labelledby="tab-patio" tabindex="-1"><div id="yard-shared"></div></div><div role="tabpanel" id="panel-garagem" aria-labelledby="tab-garagem" tabindex="-1">${garage()}</div><div role="tabpanel" id="panel-customizacoes" aria-labelledby="tab-customizacoes" tabindex="-1">${customizationCatalog()}</div>`;
+}
+function customizationCatalog() {
+  const item = value => `<div class="line"><span><strong>${esc(value.name)}</strong>${value.detail ? `<small> · ${esc(value.detail)}</small>` : ''}</span><span>Custo ${money(value.cost)}<br>${value.sale === null ? 'Não vender' : `Venda ${money(value.sale)}`}</span></div>`;
+  const groups = [...new Set(customizations.map(value => value.category))];
+  const choice = (value, index) => `<label class="line"><span><input type="checkbox" data-custom-index="${index}"> <strong>${esc(value.name)}</strong>${value.detail ? `<small> · ${esc(value.detail)}</small>` : ''}</span><span>Custo ${money(value.cost)}<br>Venda ${money(value.sale)}</span></label>`;
+  return card('<h2>Customizações</h2><p>Selecione os serviços para calcular o atendimento. O mecânico paga o custo no sistema; a mão de obra é cobrada uma vez por atendimento.</p><p>Motor e rodas ainda não foram testados no servidor. O ganho de potência e torque é limitado a +35%.</p><div id="customization-quote" role="status">Selecione pelo menos um serviço.</div>') + groups.map(group => card(`<h3>${esc(group)}</h3>${customizations.map((value,index) => value.category === group ? choice(value,index) : '').join('')}`)).join('') + card(`<h3>Peças futuras</h3><p>Valores propostos; peças ainda indisponíveis no servidor.</p>${futureCustomizations.map(item).join('')}`);
+}
+function legalItemsReference() {
+  const items = legalItems.map(value => `<div class="line"><strong>${esc(value.name)}</strong><span>Compra ${money(value.cost)}<br>${value.sale === null ? 'Não vender' : `Venda ${money(value.sale)}`}</span></div>`).join('');
+  return card('<h2>Itens legais</h2><p>Valores de referência. O mecânico compra com dinheiro próprio e recebe o valor integral da venda.</p>') + card(items + `<p>Abastecimento no local: ${money(5000)}. Venda de galão: ${money(10000)}.</p>`);
 }
 function garage() {
   return calculator(
@@ -196,6 +207,7 @@ function illegalActivities() {
   return `<div class="illegal-activities"><p class="notice">${icon('triangle-alert')}<span>RP fora da lei: participação por sua conta e risco. Você pode ser preso no RP.</span></p><div class="illegal-list">${modules.filter((item) => item.illegal).map((item) => `<a class="tile" href="#/${item.id}">${icon(item.icon)}<span><strong>${esc(item.name)}</strong><small>${item.pending ? 'Em criação' : esc(item.desc)}</small></span></a>`).join('')}</div></div>`;
 }
 const screens = {
+  'itens-legais': legalItemsReference,
   sobre: () => card('<p>Olá, este app foi construído por mim, t1g4s, para usarmos na mecânica do Atlas Life RP. Vale lembrar que sou engenheiro de infraestrutura, e front-end não é meu forte. Porém, tentei fazer algo para melhorar o dia a dia de todos. Espero que gostem!</p>'),
   financeiro: () => '<div id="finance-root"></div>',
   ilegal: illegalActivities,
@@ -313,6 +325,17 @@ function bind(id) {
   if (id === 'patio') mountYard(document.querySelector('#yard-shared'));
   if (id === 'armas') mountWeapons(document.querySelector('#weapons-shared'));
   if (id === 'emprestimos') mountLoans(document.querySelector('#loans-shared'));
+  if (id === 'patio') {
+    const choices = [...document.querySelectorAll('[data-custom-index]')], quote = document.querySelector('#customization-quote');
+    const updateCustomization = () => {
+      const selected = choices.filter(input => input.checked).map(input => customizations[Number(input.dataset.customIndex)]);
+      if (!selected.length) { quote.textContent = 'Selecione pelo menos um serviço.'; return; }
+      const result = customizationQuote(selected);
+      const gain = selected.reduce((sum,item) => sum + (item.powerGain || 0),0);
+      quote.innerHTML = `<p>Custo no sistema: <strong>${money(result.cost)}</strong></p><p>Preço dos serviços: ${money(result.sale)} · mão de obra: ${money(result.labor)}</p><p>Total para o cliente: <strong>${money(result.total)}</strong></p>${gain > 35 ? `<p>Os ganhos selecionados somam ${gain}%; potência e torque ficam limitados a +35%.</p>` : ''}`;
+    };
+    choices.forEach(input => input.addEventListener('change', updateCustomization));
+  }
   const tabs = [...document.querySelectorAll('[data-tab]')];
   const selectTab = (tab) => {
     state.tab = tab;
