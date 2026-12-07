@@ -147,10 +147,10 @@ function loans() {
   const days = Object.keys(rules.loanTerms).map(Number);
   return calculator(
     card(
-      `${moneyField('principal', 'Valor solicitado', `max="${rules.loanMax}"`)}${formNote()}<fieldset class="field"><legend>Prazo em dias corridos</legend><div class="days">${days
+      `${moneyField('principal', 'Valor solicitado', `max="${rules.loanMax}"`)}${formNote()}${moneyField('loan-interest', 'Juros em valor', 'min="0" step="0.01"')}${moneyField('loan-rate', 'Taxa de juros (%)', 'min="0" step="0.01"')}<fieldset class="field"><legend>Prazo em dias corridos</legend><div class="days">${days
         .map(
           (day) =>
-            `<label><input type="radio" name="days" value="${day}" ${day === 7 ? 'checked' : ''}><span>${day} dias<br>${Math.round(rules.loanTerms[day] * 100)}% de juros</span></label>`,
+            `<label><input type="radio" name="days" value="${day}" ${day === 7 ? 'checked' : ''}><span>${day} dias</span></label>`,
         )
         .join(
           '',
@@ -159,7 +159,7 @@ function loans() {
   ) + '<div id="loans-shared"></div>';
 }
 function arms() {
-  return calculator(card(`<fieldset class="field"><legend>Operação</legend><div class="weapon-modes"><label><input type="radio" name="weapon-mode" value="buy" checked><span>Comprar</span></label><label><input type="radio" name="weapon-mode" value="sell"><span>Vender</span></label></div></fieldset><div class="weapon-negotiation" id="lot-negotiation"><label for="lot-rate">Valor do lote <strong id="lot-price">Selecione as armas</strong></label><input type="range" id="lot-rate" min="0" max="100" step="1" value="50" disabled aria-label="Ajustar valor do lote entre mínimo e máximo"><div class="damage-scale"><span id="lot-min">Mínimo: —</span><span id="lot-max">Máximo: —</span></div></div><div class="weapon-list">${weapons.map((w, i) => `<div class="weapon-item"><div class="weapon-row"><div><strong>${esc(w.name)}</strong><small class="weapon-price" data-weapon-price="${i}"></small>${w.provisional ? '<small>Faixa de compra provisória</small>' : ''}</div><div class="weapon-stepper"><button type="button" data-weapon-step="-1" data-index="${i}" aria-label="Diminuir quantidade de ${esc(w.name)}">${icon('minus')}</button><input type="number" inputmode="numeric" min="0" max="${rules.weaponLimit}" value="0" data-weapon-quantity="${i}" aria-label="Quantidade de ${esc(w.name)}"><button type="button" data-weapon-step="1" data-index="${i}" aria-label="Aumentar quantidade de ${esc(w.name)}">${icon('plus')}</button></div></div></div>`).join('')}</div>${formNote()}${paymentFields(true)}`)) + '<div id="weapons-shared"></div>';
+  return calculator(card(`<fieldset class="field"><legend>Operação</legend><div class="weapon-modes"><label><input type="radio" name="weapon-mode" value="buy" checked><span>Comprar</span></label><label><input type="radio" name="weapon-mode" value="sell"><span>Vender</span></label></div></fieldset><div class="weapon-list">${weapons.map((w, i) => `<div class="weapon-item"><div class="weapon-row"><div><strong>${esc(w.name)}</strong><small class="weapon-price" data-weapon-price="${i}"></small><label>Valor unitário <input type="number" min="0.01" step="0.01" data-weapon-unit="${i}" placeholder="0,00"></label></div><div class="weapon-stepper"><button type="button" data-weapon-step="-1" data-index="${i}" aria-label="Diminuir quantidade de ${esc(w.name)}">${icon('minus')}</button><input type="number" inputmode="numeric" min="0" max="${rules.weaponLimit}" value="0" data-weapon-quantity="${i}" aria-label="Quantidade de ${esc(w.name)}"><button type="button" data-weapon-step="1" data-index="${i}" aria-label="Aumentar quantidade de ${esc(w.name)}">${icon('plus')}</button></div></div></div>`).join('')}</div>${formNote()}${paymentFields(true)}`)) + '<div id="weapons-shared"></div>';
 }
 function pending(id) {
   return `<div class="empty">${icon(module(id).icon)}<h2>Este módulo está em desenvolvimento</h2><p>${id === 'mercadorias' ? 'A atividade ainda não está disponível. Até segunda ordem, nenhuma negociação de mercadorias restritas está autorizada pela Mecânica; aguardamos procedimentos e liberação pela Prefeitura.' : 'Os administradores ainda estão definindo os serviços e valores.'}</p></div>`;
@@ -191,14 +191,14 @@ const ruleSheets = {
   emprestimos: () =>
     list([
       `Máximo de <strong>${money(rules.loanMax)}</strong> por jogador, considerando todos os empréstimos.`,
-      'Prazos e juros fixos: <strong>7 dias (20%), 15 dias (27%) ou 21 dias (35%)</strong>.',
+      'Prazos de 7, 15 ou 21 dias; juros negociados a partir de 5%.',
       'Todo dinheiro deve sair e retornar pelo baú.',
       'Registre jogador, valores, prazo e responsável no canal; informe quando for quitado.',
     ]),
   armas: () =>
     list([
       `Máximo de <strong>${rules.weaponLimit} armas</strong> por negociação.`,
-      'Negocie dentro das faixas exibidas para compra e venda. A faixa de compra da pistola .45 ainda precisa de confirmação.',
+      'Informe livremente o valor unitário de compra. Na venda, o valor deve ser igual ou superior à média de compra da arma.',
       'Use o dinheiro e o estoque do baú. Registre arma, quantidade, valores e responsável.',
       'É proibido negociar armas não autorizadas ou usar o estoque para fins pessoais.',
     ]),
@@ -493,13 +493,15 @@ function bind(id) {
         return;
       }
       note(`Máximo de ${money(rules.loanMax)} por jogador, somando todos os empréstimos.`);
-      let r = loan(p, d),
+      const interest = val('loan-interest');
+      if (!Number.isFinite(interest) || interest < p * .05) { note('Informe juros de pelo menos 5% do principal.', true); return; }
+      let r = {interest, total:p+interest, shop:Math.round(p*.05*100)/100, worker:interest-Math.round(p*.05*100)/100, chest:p+Math.round(p*.05*100)/100},
         rows = [
           ['Principal', money(p)],
-          ['Juros fixos', `${Math.round(rules.loanTerms[d] * 100)}% · ${money(r.interest)}`],
+          ['Juros fixos', `${(r.interest / p * 100).toFixed(2)}% · ${money(r.interest)}`],
           ['Prazo', d + ' dia(s)'],
           ['Mecânica (5%)', money(r.shop)],
-          [`Funcionário (${Math.round((rules.loanTerms[d] - rules.loanShop) * 100)}%)`, money(r.worker)],
+          ['Funcionário', money(r.worker)],
           ['Retorno ao baú', money(r.chest)],
         ];
       updatePayment(r.total);
@@ -509,24 +511,9 @@ function bind(id) {
       const mode = document.querySelector('[name="weapon-mode"]:checked').value;
       const quantities = [...document.querySelectorAll('[data-weapon-quantity]')].map((input) => input.value === '' ? NaN : Number(input.value));
       const count = quantities.reduce((sum, quantity) => sum + quantity, 0);
-      const negotiation = document.querySelector('#lot-negotiation');
-      const slider = document.querySelector('#lot-rate');
-      const valid = quantities.every((q) => Number.isInteger(q) && q >= 0) && count > 0 && count <= rules.weaponLimit;
-      const min = weapons.reduce((sum, weapon, i) => sum + (quantities[i] || 0) * weapon[`${mode}Min`], 0);
-      const max = weapons.reduce((sum, weapon, i) => sum + (quantities[i] || 0) * weapon[`${mode}Max`], 0);
-      const fraction = Number(slider.value) / 100;
-      slider.dataset.level = fraction < 0.4 ? (mode === 'buy' ? 'low' : 'high') : fraction <= 0.6 ? 'medium' : (mode === 'buy' ? 'high' : 'low');
-      const unitPrice = (weapon) => Math.round((weapon[`${mode}Min`] + (weapon[`${mode}Max`] - weapon[`${mode}Min`]) * fraction) * 100) / 100;
-      const lotTotal = weapons.reduce((sum, weapon, i) => sum + (quantities[i] || 0) * unitPrice(weapon), 0);
-      negotiation.hidden = false;
-      slider.disabled = !valid;
-      document.querySelector('#lot-price').textContent = valid ? `${count} ${count === 1 ? 'arma' : 'armas'} · ${money(lotTotal)}` : 'Selecione as armas';
-      document.querySelector('#lot-min').textContent = `Mínimo: ${valid ? money(min) : '—'}`;
-      document.querySelector('#lot-max').textContent = `Máximo: ${valid ? money(max) : '—'}`;
-      slider.setAttribute('aria-valuetext', valid ? money(lotTotal) : 'Selecione as armas');
-      weapons.forEach((weapon, i) => {
-        document.querySelector(`[data-weapon-price="${i}"]`).textContent = `${money(weapon[`${mode}Min`])} a ${money(weapon[`${mode}Max`])} por unidade`;
-      });
+      const prices = [...document.querySelectorAll('[data-weapon-unit]')].map(input => Number(input.value));
+      const unitPrice = (weapon) => prices[weapons.indexOf(weapon)];
+      weapons.forEach((weapon, i) => { document.querySelector(`[data-weapon-price="${i}"]`).textContent = ''; });
       document.querySelectorAll('[data-weapon-step]').forEach((button) => {
         const q = quantities[Number(button.dataset.index)];
         button.disabled = button.dataset.weaponStep === '-1' ? !Number.isFinite(q) || q <= 0 : Number.isFinite(count) && count >= rules.weaponLimit;
@@ -536,18 +523,22 @@ function bind(id) {
         return;
       }
       if (!count) { note('Selecione a quantidade de cada arma para calcular.'); return; }
+      if (quantities.some((q,i) => q > 0 && !(prices[i] > 0))) { note('Informe o valor unitário de cada arma selecionada.', true); return; }
       note(`${count} de ${rules.weaponLimit} armas por negociação.`);
       const selected = weapons.flatMap((weapon, i) => quantities[i] ? [[`${weapon.name} × ${quantities[i]} · ${money(unitPrice(weapon, i))} cada`, money(quantities[i] * unitPrice(weapon, i))]] : []);
       const total = weapons.reduce((sum, weapon, i) => sum + (quantities[i] ? quantities[i] * unitPrice(weapon, i) : 0), 0);
-      if (mode === 'sell') {
-        const reference = weapons.reduce((sum, weapon, i) => sum + (quantities[i] || 0) * weapon.buyMax, 0);
-        const profit = Math.round((total - reference) * 100) / 100;
-        const worker = Math.round(profit * rules.weaponWorker * 100) / 100;
-        selected.push(['Referência: máximo de compra', money(reference)], ['Excedente da venda', money(profit)], ['Oficina (10% do excedente)', money(Math.round((profit - worker) * 100) / 100)], ['Mecânico (90% do excedente)', money(worker)]);
-      }
       updatePayment(total);
       output(selected, `${money(total)} (${money(dirtyPrice(total))} sujo)`, mode === 'buy' ? 'Total da compra' : 'Total da venda');
     }
+  }
+  if (id === 'emprestimos') {
+    const principal = document.querySelector('#principal'), interest = document.querySelector('#loan-interest'), rate = document.querySelector('#loan-rate');
+    let source = 'rate';
+    rate.value = '20';
+    const sync = () => { const p = Number(principal.value), v = Number((source === 'rate' ? rate : interest).value); if (p > 0 && Number.isFinite(v)) { if (source === 'rate') interest.value = (p * v / 100).toFixed(2); else rate.value = (v / p * 100).toFixed(4); } };
+    rate.addEventListener('input', () => { source = 'rate'; sync(); });
+    interest.addEventListener('input', () => { source = 'interest'; sync(); });
+    principal.addEventListener('input', sync);
   }
   const vehiclePicker = document.querySelector('#vehicle-picker');
   if (vehiclePicker) {
