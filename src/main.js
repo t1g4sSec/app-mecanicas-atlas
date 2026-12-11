@@ -158,9 +158,7 @@ function loans() {
     ),
   ) + '<div id="loans-shared"></div>';
 }
-function arms() {
-  return calculator(card(`<fieldset class="field"><legend>Operação</legend><div class="weapon-modes"><label><input type="radio" name="weapon-mode" value="buy" checked><span>Comprar</span></label><label><input type="radio" name="weapon-mode" value="sell"><span>Vender</span></label></div></fieldset><div class="weapon-list">${weapons.map((w, i) => `<div class="weapon-item"><div class="weapon-row"><div><strong>${esc(w.name)}</strong><small class="weapon-price" data-weapon-price="${i}"></small><label>Valor unitário <input type="number" min="0.01" step="0.01" data-weapon-unit="${i}" placeholder="0,00"></label></div><div class="weapon-stepper"><button type="button" data-weapon-step="-1" data-index="${i}" aria-label="Diminuir quantidade de ${esc(w.name)}">${icon('minus')}</button><input type="number" inputmode="numeric" min="0" max="${rules.weaponLimit}" value="0" data-weapon-quantity="${i}" aria-label="Quantidade de ${esc(w.name)}"><button type="button" data-weapon-step="1" data-index="${i}" aria-label="Aumentar quantidade de ${esc(w.name)}">${icon('plus')}</button></div></div></div>`).join('')}</div>${formNote()}${paymentFields(true)}`)) + '<div id="weapons-shared"></div>';
-}
+function arms() { return '<div id="weapons-shared"></div>'; }
 function pending(id) {
   return `<div class="empty">${icon(module(id).icon)}<h2>Este módulo está em desenvolvimento</h2><p>${id === 'mercadorias' ? 'A atividade ainda não está disponível. Até segunda ordem, nenhuma negociação de mercadorias restritas está autorizada pela Mecânica; aguardamos procedimentos e liberação pela Prefeitura.' : 'Os administradores ainda estão definindo os serviços e valores.'}</p></div>`;
 }
@@ -217,7 +215,7 @@ const screens = {
   emprestimos: loans,
   armas: arms,
 };
-const hasTotal = (id) => ['consertos', 'guincho', 'patio', 'emprestimos', 'armas'].includes(id);
+const hasTotal = (id) => ['consertos', 'guincho', 'patio', 'emprestimos'].includes(id);
 const shortcuts = [
   ['ilegal', 'Ilegal'],
   ['patio', 'Pátio'],
@@ -258,7 +256,7 @@ document.addEventListener('focusout', () => requestAnimationFrame(syncKeyboard))
   }),
 );
 
-const calculationScreens = ['consertos', 'guincho', 'emprestimos', 'armas'];
+const calculationScreens = ['consertos', 'guincho', 'emprestimos'];
 const sessionPrefix = 'atlas-calculo-v1-';
 function calculationInputs() {
   return [...document.querySelectorAll('.screen input, .screen select')].filter((input) => input.id !== 'vehicle-search');
@@ -507,29 +505,7 @@ function bind(id) {
       updatePayment(r.total);
       output(rows, `${money(r.total)} (${money(dirtyPrice(r.total))} sujo)`, 'Total a receber');
     }
-    if (id === 'armas') {
-      const mode = document.querySelector('[name="weapon-mode"]:checked').value;
-      const quantities = [...document.querySelectorAll('[data-weapon-quantity]')].map((input) => input.value === '' ? NaN : Number(input.value));
-      const count = quantities.reduce((sum, quantity) => sum + quantity, 0);
-      const prices = [...document.querySelectorAll('[data-weapon-unit]')].map(input => Number(input.value));
-      const unitPrice = (weapon) => prices[weapons.indexOf(weapon)];
-      weapons.forEach((weapon, i) => { document.querySelector(`[data-weapon-price="${i}"]`).textContent = ''; });
-      document.querySelectorAll('[data-weapon-step]').forEach((button) => {
-        const q = quantities[Number(button.dataset.index)];
-        button.disabled = button.dataset.weaponStep === '-1' ? !Number.isFinite(q) || q <= 0 : Number.isFinite(count) && count >= rules.weaponLimit;
-      });
-      if (quantities.some((q) => !Number.isInteger(q) || q < 0) || count > rules.weaponLimit) {
-        note(`Informe quantidades inteiras; o limite é ${rules.weaponLimit} armas no total.`, true);
-        return;
-      }
-      if (!count) { note('Selecione a quantidade de cada arma para calcular.'); return; }
-      if (quantities.some((q,i) => q > 0 && !(prices[i] > 0))) { note('Informe o valor unitário de cada arma selecionada.', true); return; }
-      note(`${count} de ${rules.weaponLimit} armas por negociação.`);
-      const selected = weapons.flatMap((weapon, i) => quantities[i] ? [[`${weapon.name} × ${quantities[i]} · ${money(unitPrice(weapon, i))} cada`, money(quantities[i] * unitPrice(weapon, i))]] : []);
-      const total = weapons.reduce((sum, weapon, i) => sum + (quantities[i] ? quantities[i] * unitPrice(weapon, i) : 0), 0);
-      updatePayment(total);
-      output(selected, `${money(total)} (${money(dirtyPrice(total))} sujo)`, mode === 'buy' ? 'Total da compra' : 'Total da venda');
-    }
+
   }
   if (id === 'emprestimos') {
     const principal = document.querySelector('#principal'), interest = document.querySelector('#loan-interest'), rate = document.querySelector('#loan-rate');
