@@ -23,6 +23,7 @@ test('auxiliar acessa serviços legais e não vê as calculadoras ilícitas', as
   await page.goto(`http://127.0.0.1:${server.address().port}/#/armas`);
   await page.getByRole('heading',{name:'Consertos',exact:true}).waitFor();
   assert.equal(await page.locator('a[href="#/ilegal"]').count(),0);
+  assert.equal(await page.locator('.mobile-nav a[href="#/armas"]').count(),0);
   await page.evaluate(() => {location.hash = '#/emprestimos';});
   await page.getByRole('heading',{name:'Consertos',exact:true}).waitFor();
   await page.evaluate(() => {location.hash = '#/guincho';});

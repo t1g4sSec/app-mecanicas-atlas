@@ -61,14 +61,15 @@ const current = () => {
 const module = (id) => modules.find((m) => m.id === id);
 const discordRules = `<a class="nav-link" href="https://discord.com/channels/1573840611604168804/1576445031894483006" target="_blank" rel="noopener noreferrer">${icon('info')}<span>Regras <small>Abrir no Discord</small></span></a>`;
 const discordLinks = `<div class="nav-group">DISCORD</div><a class="nav-link" href="https://discord.gg/atlaslife" target="_blank" rel="noopener noreferrer">${icon('external-link')}<span>Atlas Life <small>Abrir convite</small></span></a><a class="nav-link" href="https://discord.gg/yQ9ZvpUX7" target="_blank" rel="noopener noreferrer">${icon('external-link')}<span>Mecânica <small>Abrir convite</small></span></a>`;
-const nav = (list) =>
-  list
-    .filter(allowed)
+const nav = (list) => {
+  const visible = list.filter(allowed);
+  return visible
     .map(
       (m, i) =>
-        `${i === 0 || list[i - 1].group !== m.group ? `<div class="nav-group">${m.group}</div>` : ''}<a class="nav-link ${current() === m.id ? 'active' : ''}" ${current() === m.id ? 'aria-current="page"' : ''} href="#/${m.id}">${icon(m.icon)}<span>${m.name}${m.pending ? '<small>Em criação</small>' : ''}</span></a>`,
+        `${i === 0 || visible[i - 1].group !== m.group ? `<div class="nav-group">${m.group}</div>` : ''}<a class="nav-link ${current() === m.id ? 'active' : ''}" ${current() === m.id ? 'aria-current="page"' : ''} href="#/${m.id}">${icon(m.icon)}<span>${m.name}${m.pending ? '<small>Em criação</small>' : ''}</span></a>`,
     )
     .join('');
+};
 
 // Peças de interface
 const card = (body, extra = '') => `<section class="card ${extra}">${body}</section>`;
@@ -217,15 +218,15 @@ const screens = {
 };
 const hasTotal = (id) => ['consertos', 'guincho', 'patio', 'emprestimos'].includes(id);
 const shortcuts = [
-  ['ilegal', 'Ilegal'],
+  ['armas', 'Armas'],
   ['patio', 'Pátio'],
   ['consertos', 'Consertos'],
   ['guincho', 'Guincho'],
 ];
-const isShortcut = (id) => shortcuts.some(([target]) => target === id) || Boolean(module(id)?.illegal);
+const isShortcut = (id) => shortcuts.some(([target]) => target === id);
 const mobileNav = (id) =>
   `<nav class="mobile-nav" aria-label="Atalhos">${shortcuts.filter(([target]) => allowed(module(target))).map(([target, label]) => {
-    const active = target === id || (target === 'ilegal' && module(id)?.illegal);
+    const active = target === id;
     return `<a href="#/${target}" ${active ? 'class="active"' : ''} ${target === id ? 'aria-current="page"' : ''}>${icon(module(target).icon)}<small>${label}</small></a>`;
   }).join('')}<button type="button" data-open="more" aria-haspopup="dialog" ${isShortcut(id) ? '' : 'class="active"'}>${icon('ellipsis')}<small>Mais</small></button></nav>`;
 

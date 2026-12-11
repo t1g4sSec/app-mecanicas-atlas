@@ -84,6 +84,16 @@ test('tela de login, cadastro e saída', async t => {
     await page.getByRole('heading',{name:'Minha conta'}).waitFor();
     await page.locator('.account-dialog').getByRole('button',{name:'Fechar'}).click();
   }
+  await page.setViewportSize({width:320,height:700});
+  const armsShortcut = page.locator('.mobile-nav a[href="#/armas"]');
+  assert.equal(await armsShortcut.isVisible(), true);
+  await armsShortcut.click();
+  await page.getByRole('heading',{name:'Armas curtas',level:1}).waitFor();
+  assert.equal(await armsShortcut.getAttribute('aria-current'), 'page');
+  await page.getByRole('button',{name:'Mais',exact:true}).click();
+  assert.equal(await page.locator('#more a[href="#/emprestimos"]').isVisible(), true);
+  assert.equal(await page.locator('#more a[href="#/financeiro"]').isVisible(), true);
+  await page.locator('#more [data-close]').click();
   await page.setViewportSize({width:1280,height:800});
   await page.getByRole('button',{name:'Candidatos',exact:true}).click();
   await page.getByRole('button',{name:/Pessoa Teste.*Idade: 25.*Discord: pessoa.teste.*Situação: Em análise/}).click();
